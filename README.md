@@ -167,6 +167,8 @@ El servidor en Python reemplazó en diciembre de 2026 al de PowerShell que viví
   tengas abierta intenta leer o cambiar tu base pidiéndole a `localhost:8765`, recibe un
   `403`. También rechaza pedidos que lleguen con otro nombre de host (protege contra
   *DNS rebinding*).
+- **Revisión de seguridad** (diciembre de 2026): qué se encontró, qué se arregló y qué
+  cuidar vos, en [SECURITY.md](SECURITY.md).
 
 ## Mantenimiento: si algo se rompe
 
@@ -201,6 +203,7 @@ xception/
 │   └── ARREGLAR.md               qué hacer si un sitio cambia y el X+ no aparece
 ├── _redirects  _headers  robots.txt   configuración para publicar en Netlify
 ├── LICENSE                       MIT
+├── SECURITY.md                   revisión de seguridad y qué cuidar
 └── .gitignore                    deja afuera todo lo personal
 ```
 
@@ -214,3 +217,4 @@ xception/
   qué devuelve; cómo busca cada tweet; dónde guarda cada cosa.
 - [docs/FORMATO-DE-DATOS.md](docs/FORMATO-DE-DATOS.md): la base JSON campo por campo.
 - [docs/ARREGLAR.md](docs/ARREGLAR.md): qué hacer cuando un sitio cambia y el X+ deja de aparecer.
+- [SECURITY.md](SECURITY.md): revisión de seguridad, arreglos y qué cuidar.
