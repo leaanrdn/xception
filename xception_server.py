@@ -119,7 +119,10 @@ def meta_of(url):
     if not title:
         m = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
         title = unescape(m.group(1)).strip() if m else ""
-    abs_ = lambda u: urllib.parse.urljoin(final, u) if u else ""
+    def abs_(u):
+        """Link absoluto y solo http(s): un javascript: o data: de la página no pasa."""
+        v = urllib.parse.urljoin(final, u) if u else ""
+        return v if re.match(r"^https?://", v, re.I) else ""
     res = {"title": title,
            "image": abs_(tags.get("og:image") or tags.get("og:image:url") or tags.get("twitter:image")),
            "video": abs_(tags.get("og:video:secure_url") or tags.get("og:video:url") or tags.get("og:video")),

@@ -191,7 +191,8 @@ function ensureRoot() {
   if (host && host.isConnected) return root;
   host = document.createElement("xception-picker");
   host.style.cssText = "position:absolute;top:0;left:0;width:0;height:0;z-index:2147483647";
-  root = host.attachShadow({ mode: "open" });
+  // cerrado: la página donde se abre (x.com, cualquier sitio) no puede leer tus colecciones ni tus notas desde afuera
+  root = host.attachShadow({ mode: "closed" });
   const st = document.createElement("style");
   st.textContent = CSS;
   root.appendChild(st);

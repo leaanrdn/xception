@@ -1961,7 +1961,8 @@ function providerOf(url){
 /* direcciones de medios: a veces llegan con restos del HTML del sitio (un «&quot;» pegado al final). El sitio responde
    404 y el reproductor dice «rechazó la conexión». Se cortan en la primera comilla */
 const cleanUrl=s=>{if(!s)return s;const v=String(s).replace(/&(?:quot|#0*34|#x0*22);/gi,'"').replace(/&(?:apos|#0*39|#x0*27);/gi,"'").replace(/&amp;/gi,"&");
-  return v.split(/["'<>\s]/)[0].replace(/(?:%22|%27)+$/i,"")};
+  const u=v.split(/["'<>\s]/)[0].replace(/(?:%22|%27)+$/i,"");
+  return /^https?:\/\//i.test(u)?u:""};   // solo http(s): un javascript: o data: de una página guardada no se usa nunca
 /* un video directo firmado (…?secure=…,1794108692) deja de existir cuando vence la firma (el sitio da 410). Vencido no se
    intenta: va el reproductor del sitio o, mientras se consigue, la miniatura con su link */
 const vidExpired=v=>{const m=/[?&](?:secure=[^&]*?,|expires?=|e=|exp=)(\d{10})(?!\d)/i.exec(v||"");return !!m&&Number(m[1])*1000<Date.now()};
@@ -2331,6 +2332,7 @@ function wireKind(box,t){
     box.querySelectorAll(".acc-in").forEach(h=>h.onclick=()=>showAccount(h.dataset.sid,false,view&&!String(view).startsWith("acc:")?view:null))}
   box.querySelectorAll(".lk-igw").forEach(w=>igFit(w,t.igh,t.ar));
   box.querySelectorAll(".lk-facade").forEach(b=>b.onclick=()=>{
+    if(!/^https?:\/\//i.test(b.dataset.embed||""))return;   // nunca un javascript: ni data: en el reproductor
     const f=document.createElement("iframe");
     f.src=b.dataset.embed;f.className="lk-frame"+(b.classList.contains("vert")?" vert":"");
     f.setAttribute("allow","autoplay; fullscreen; picture-in-picture; encrypted-media");f.setAttribute("allowfullscreen","");

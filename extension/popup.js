@@ -109,7 +109,7 @@ async function renderCols() {
     row.dataset.col = name;
     row.innerHTML = `
       <button class="col-dot" style="${chipStyle(name)}" title="Cambiar color (${GROUP_NAMES[groupOf(name)]})"></button>
-      <span class="name">${name}<span class="n">${n}</span></span>
+      <span class="name">${esc(name)}<span class="n">${n}</span></span>
       <button class="icon" title="Renombrar" aria-label="Renombrar"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l1-3.5 7-7 2.5 2.5-7 7zM9.5 4l2.5 2.5"/></svg></button>
       <button class="icon danger" title="Eliminar colección" aria-label="Eliminar colección"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 9h5.8l.6-9"/></svg></button>
     `;
