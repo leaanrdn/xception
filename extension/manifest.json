@@ -1,7 +1,7 @@
 {
  "manifest_version": 3,
  "name": "Xception — guardar tweets, posts de Instagram y TikTok, videos de YouTube y capturas",
- "version": "1.47",
+ "version": "1.48",
  "description": "Guardá tweets, posts de Instagram y TikTok, videos de YouTube, links y capturas de pantalla en tus colecciones de Xception. Y traé todos los posts de una cuenta.",
  "permissions": [
   "storage",

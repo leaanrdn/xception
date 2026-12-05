@@ -6,13 +6,41 @@
   :root { --line: rgba(238,240,243,.09); --text: #F4EEE2; --muted: #C3C8CF; --faint: #A4A9B2; --azogue: #CDD2DA; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { width: 360px; margin: 0; padding: 16px 18px 14px; color: var(--text); font: 13px/1.5 'Archivo', system-ui, sans-serif;
+  body { width: var(--w, 380px); margin: 0; padding: 16px 18px 14px; color: var(--text); font: 13px/1.5 'Archivo', system-ui, sans-serif;
          background: #0A0B0D radial-gradient(120% 50% at 50% -12%, rgba(169,198,255,.09), rgba(169,198,255,0) 70%); }
   svg.i { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: square; stroke-linejoin: miter; flex: none; display: block; }
   :focus-visible { outline: 1px solid var(--azogue); outline-offset: 2px; }
   .scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2E323A transparent; padding-right: 2px; }
-  #cols.scroll { max-height: 170px; }
-  #items.scroll { max-height: 250px; }
+  #cols.scroll { max-height: var(--hc, 170px); }
+  #items.scroll { max-height: var(--hi, 250px); }
+  /* tamaños del panel: Chrome deja que el recuadro crezca hasta 800 × 600; para más, se abre en una pestaña */
+  body.sz-m { --w: 580px; --hc: 380px; --hi: 380px; }
+  body.sz-l { --w: 790px; --hc: 400px; --hi: 400px; }
+  body.tab { --w: auto; --hc: calc(100vh - 250px); --hi: calc(100vh - 250px); max-width: 1180px; margin: 0 auto; padding: 22px 28px; min-height: 100vh; }
+  html:has(body.tab) { background: #0A0B0D; }
+  body.sz-m .lists, body.sz-l .lists, body.tab .lists { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 22px; }
+  body.tab .lists { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 32px; }
+  body.tab .grab, body.tab #harvest, body.tab #capinfo { display: none !important; }
+  .tools { display: flex; gap: 2px; }
+  .tools button { background: none; border: 0; color: var(--faint); border-radius: 4px; cursor: pointer; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; }
+  .tools button:hover { color: var(--text); background: rgba(238,240,243,.06); }
+  body.tab #open-tab { display: none; }
+  /* mover un post: todas las colecciones como chispas; prendida = el post está ahí */
+  .movebox { padding: 6px 0 8px; }
+  .movebox .mv-q { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--text); font: 12px 'Archivo', system-ui, sans-serif; padding: 5px 2px; outline: none; margin-bottom: 6px; }
+  .movebox .mv-q:focus { border-bottom-color: var(--azogue); }
+  .mv-list { display: flex; flex-wrap: wrap; gap: 4px; max-height: 150px; overflow-y: auto; scrollbar-width: thin; }
+  .mv { background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--faint); cursor: pointer; font: 12px 'Archivo', system-ui, sans-serif; padding: 2px 9px; }
+  .mv:hover { color: var(--text); border-color: rgba(238,240,243,.35); }
+  .mv.on { color: var(--text); }
+  .mv.new { border-style: dashed; color: var(--muted); }
+  /* colecciones eliminadas: se pueden restaurar con sus posts */
+  .trash { margin-top: 8px; }
+  .trash summary { cursor: pointer; color: var(--faint); font-size: 12px; padding: 4px 0; list-style: none; width: max-content; border-radius: 4px; }
+  .trash summary::-webkit-details-marker { display: none; }
+  .trash summary:hover { color: var(--text); }
+  .trash .row .when { color: var(--faint); font-size: 12px; white-space: nowrap; }
+  .trash .row .name { cursor: default; }
   #cols { position: relative; }
   /* 1.43: las palabras que se repiten en los posts de una colección, al pasar el mouse por ella */
   .row.kin-src { background: rgba(238,240,243,.04); }
@@ -119,6 +147,10 @@
 </style></head>
 <body>
   <div class="top"><span class="mark" aria-hidden="true"><b></b><i style="top:0px;--c:#FF7A5C"></i><i style="top:3px;--c:#D3945A"></i><i style="top:6px;--c:#6E9BFF"></i><i style="top:9px;--c:#F5A63F"></i><i style="top:12px;--c:#AEB6C0"></i><i style="top:15px;--c:#4FE0D6"></i><i style="top:18px;--c:#E8EAF0"></i></span><h1>xception</h1>
+    <div class="tools">
+      <button id="size" title="Tamaño del panel" aria-label="Tamaño del panel"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5l-4.5 4.5M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></button>
+      <button id="open-tab" title="Abrir el panel en una pestaña" aria-label="Abrir el panel en una pestaña"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v9h-11zM2.5 6h11"/></svg></button>
+    </div>
     <div class="sync" id="sync"><span class="dot"></span><span id="sync-t">—</span><button id="sync-now" title="Mandar ahora a Xception" aria-label="Mandar ahora a Xception"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 6.5A5 5 0 0 0 4 4.6M3 9.5A5 5 0 0 0 12 11.4M3.8 2.3v2.6h2.6M12.2 13.7v-2.6H9.6"/></svg></button></div>
   </div>
   <div class="count" id="count">—</div>
@@ -129,13 +161,19 @@
   <button id="harvest" class="hv-go" hidden title="Abre el aviso en el perfil: trae todos sus posts a la colección @cuenta, en una ventana aparte"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg><span>Traer sus posts</span></button>
   <div class="capinfo" id="capinfo"></div>
   <div id="hv" hidden><h2>Traer posts</h2><div id="hv-list"></div></div>
-  <input id="q" class="search" placeholder="buscar" title="Colección, #etiqueta, @usuario o título" aria-label="Buscar" autocomplete="off" spellcheck="false">
+  <input id="q" class="search" placeholder="buscar: texto del post, @usuario, #etiqueta o colección" title="Varias palabras: tienen que estar todas. @ busca solo usuarios, # solo etiquetas" aria-label="Buscar" autocomplete="off" spellcheck="false">
 
-  <h2>Colecciones</h2>
-  <div id="cols" class="scroll"></div>
-
-  <h2>Guardados</h2>
-  <div id="items" class="scroll"></div>
+  <div class="lists">
+    <div>
+      <h2>Colecciones</h2>
+      <div id="cols" class="scroll"></div>
+      <details class="trash" id="trash" hidden><summary>Eliminadas</summary><div id="trash-list"></div></details>
+    </div>
+    <div>
+      <h2>Guardados</h2>
+      <div id="items" class="scroll"></div>
+    </div>
+  </div>
 
   <details class="backup" id="backup">
   <summary>Copia y restauración</summary>
@@ -148,7 +186,7 @@
     <div id="paste-box"></div>
     <button class="danger-btn" id="clear" style="grid-column:1 / -1">Vaciar guardados</button>
   </div>
-  <div class="hint">Se sincroniza solo con Xception mientras Iniciar-Xception.bat esté abierto. Las capturas van a Imágenes › Xception; de links y videos se guarda solo el link. Clic derecho sobre un link o video: «Guardar en Xception». «Descargar JSON» queda como copia manual fechada.</div>
+  <div class="hint">Se sincroniza solo con Xception mientras Iniciar-Xception esté abierto. Las capturas van a Imágenes › Xception; de links y videos se guarda solo el link. Clic derecho sobre un link o video: «Guardar en Xception». «Descargar JSON» queda como copia manual fechada.</div>
   </details>
   <div class="ok" id="msg"></div>
 

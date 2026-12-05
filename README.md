@@ -11,7 +11,7 @@ JSON en tu disco. Son tres piezas:
 |---|---|
 | **[`xception.html`](xception.html)** | La app (v77): HTML, CSS y JavaScript en un solo archivo, sin dependencias ni compilación |
 | **[`xception_server.py`](xception_server.py)** | El servidor local: Python 3, solo biblioteca estándar. Se abre con `Iniciar-Xception` |
-| **[`extension/`](extension/)** | La extensión de Chrome, Brave o Edge (v1.47): un botón **X+** para guardar mientras navegás |
+| **[`extension/`](extension/)** | La extensión de Chrome, Brave o Edge (v1.48): un botón **X+** para guardar mientras navegás y un panel para manejar todo desde la barra del navegador |
 
 > **Este repo no trae datos personales.** Tu base (`xception-data.json`), lo que manda la
 > extensión, la sesión de X (`cookies.txt`), los respaldos y las capturas quedan fuera por
@@ -91,6 +91,9 @@ Necesitás **Python 3** (en Mac viene con las herramientas de Xcode; en Windows 
 **Sincronizar**
 - La extensión manda todo al servidor; al volver a la pestaña de Xception, ya está.
 - Varios navegadores con la extensión (Chrome y Brave) se unen sin pisarse.
+- **El panel de la extensión** (el ícono de la barra) maneja todo sin abrir la app: buscar
+  por texto, @usuario, #etiqueta o colección; renombrar, eliminar y restaurar colecciones;
+  cambiar posts de colección. Tiene tres tamaños y se puede abrir en una pestaña entera.
 - Lo que borrás en la app **no vuelve** con la próxima sincronización.
 - Las notas que escribís en la app vuelven a la extensión.
 
@@ -172,7 +175,7 @@ xception/
 ├── xception_server.py            servidor local (Python 3)
 ├── Iniciar-Xception.command      abrir en Mac (doble clic)
 ├── Iniciar-Xception.bat          abrir en Windows (doble clic)
-├── extension/                    extensión de navegador (v1.47), con su README
+├── extension/                    extensión de navegador (v1.48), con su README
 ├── ejemplos/
 │   └── xception-data.ejemplo.json   base de ejemplo
 ├── docs/

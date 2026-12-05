@@ -1,4 +1,4 @@
-# Extensión de Xception (v1.47)
+# Extensión de Xception (v1.48)
 
 Extensión para Chrome, Brave y Edge (Manifest V3). Agrega un botón **X+** en X, Instagram,
 TikTok y YouTube para guardar en tus colecciones sin salir de la página, y se sincroniza
@@ -15,7 +15,29 @@ sola con la app.
 | **Cualquier página** | Clic derecho → *Guardar link / video / esta página en Xception* |
 | **Capturas** | **Alt+Shift+S**: arrastrás un recuadro (o un clic toma la pantalla visible) y elegís colección |
 | **Traer posts de una cuenta** | Botón **⇣** en un perfil: abre una ventana aparte y baja la página a ritmo humano (3 a 7 s) juntando todos los posts en la colección `@cuenta`. Si aparece un login o un captcha, se detiene y avisa: no los resuelve solo |
-| **Popup** | Tus colecciones con colores, buscador, estado de la sincronización y **Descargar JSON** (respaldo manual) |
+| **Panel** (el ícono de la barra) | El panel de Xception: ver abajo |
+
+## El panel
+
+Tocando el ícono de Xception en la barra del navegador se abre el panel, para manejar todo
+sin abrir la app:
+
+- **Tamaño:** el botón ⤢ cambia entre chico, mediano y grande. Chrome no deja que el
+  recuadro pase de 800 × 600, así que el botón ▭ abre el mismo panel **en una pestaña
+  entera**. El tamaño elegido se recuerda.
+- **Buscar:** en el texto del post, el usuario, las etiquetas y la colección, sin
+  distinguir tildes ni mayúsculas. `@usuario` busca solo usuarios y `#etiqueta` solo
+  etiquetas. Varias palabras: tienen que estar todas. El texto de los tweets lo trae de la
+  app cuando el servidor está abierto, y queda copiado para buscar sin él.
+- **Colecciones:** cambiar el color (la chispa), **renombrar** (lápiz) y **eliminar**
+  (tacho). Tocar el nombre muestra sus posts.
+- **Eliminadas:** las colecciones eliminadas quedan acá y se **restauran** con los posts
+  que tenían, si siguen guardados, y con su color.
+- **Cambiar un post de colección:** el ícono de carpeta de cada post muestra todas tus
+  colecciones; prendida = el post está ahí. Tocás para sumarlo o sacarlo, y si escribís un
+  nombre que no existe, la creás ahí mismo (Enter).
+- **Por post:** etiquetas, abrir el original y borrar (con *Deshacer* por 5 segundos).
+- **Copia y restauración:** descargar, copiar, cargar o pegar un respaldo JSON.
 
 ## Cómo se sincroniza con la app
 

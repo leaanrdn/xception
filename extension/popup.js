@@ -1,5 +1,33 @@
 const KEY_ITEMS = "xception-items";
 const KEY_COLS = "xception-known-collections";
+const KEY_TRASH = "xception-col-trash";   // colecciones eliminadas: { nombre: { at, keys, color, recent } }, para restaurarlas
+
+/* ── tamaño del panel: chico, mediano o grande (Chrome no deja pasar de 800 × 600), o una pestaña entera ──
+   Se recuerda en este navegador. Va con localStorage (sincrónico) para que el panel abra ya con su tamaño, sin saltar */
+const TAB = new URLSearchParams(location.search).has("tab");
+const SIZES = [["sz-s", "chico"], ["sz-m", "mediano"], ["sz-l", "grande"]];
+let SIZE = "sz-m";
+try { SIZE = localStorage.getItem("xception-panel-size") || "sz-m"; } catch (e) { }
+if (!SIZES.some(([k]) => k === SIZE)) SIZE = "sz-m";
+document.body.classList.add(TAB ? "tab" : SIZE);
+if (TAB) document.title = "Xception · panel";
+function sizeTitle() {
+  const b = document.getElementById("size"); if (!b) return;
+  const i = SIZES.findIndex(([k]) => k === SIZE), nx = SIZES[(i + 1) % SIZES.length];
+  b.title = `Tamaño: ${SIZES[i][1]} · tocá para ${nx[1]}`; b.setAttribute("aria-label", b.title); b.hidden = TAB;
+}
+document.getElementById("size").addEventListener("click", () => {
+  document.body.classList.remove(SIZE);
+  SIZE = SIZES[(SIZES.findIndex(([k]) => k === SIZE) + 1) % SIZES.length][0];
+  document.body.classList.add(SIZE);
+  try { localStorage.setItem("xception-panel-size", SIZE); } catch (e) { }
+  sizeTitle();
+});
+sizeTitle();
+document.getElementById("open-tab").addEventListener("click", () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL("popup.html?tab=1") });
+  window.close();
+});
 
 const GROUPS={red:{order:1,color:"#FF7A5C"},brown:{order:2,color:"#D3945A"},blue:{order:3,color:"#6E9BFF"},orange:{order:4,color:"#F5A63F"},gray:{order:5,color:"#AEB6C0"},cyan:{order:6,color:"#4FE0D6"},green:{order:6.3,color:"#7ED957"},yellow:{order:6.6,color:"#F2D94E"},darkmag:{order:7,color:"#B57BFF"},magenta:{order:8,color:"#FF6EC7"},white:{order:9,color:"#E8EAF0"}};
 const EXPLICIT={};
@@ -29,19 +57,21 @@ const labelOf = (i) => i.kind === "account" ? "◉ @" + i.handle + (PLAT[i.platf
   : "@" + i.handle;
 
 /* ── buscador: cada palabra tiene que coincidir; "#x" solo etiquetas, "@x" solo usuarios,
-   el resto busca en colección, usuario y etiquetas ── */
+   el resto busca en el texto del post, colección, usuario y etiquetas. Sin distinguir tildes ni mayúsculas.
+   El texto de los tweets lo tiene la app: llega por kinLoad() (abajo) y queda copiado acá ── */
+const fold = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 function terms() {
-  const q = (document.getElementById("q")?.value || "").trim().toLowerCase();
+  const q = fold((document.getElementById("q")?.value || "").trim());
   return q.split(/\s+/).filter(Boolean)
     .map((w) => w[0] === "#" ? { k: "tag", v: w.slice(1) } : w[0] === "@" ? { k: "user", v: w.slice(1) } : { k: "any", v: w })
     .filter((x) => x.v);
 }
 function matchItem(it, T) {
-  const h = ((it.handle || "") + " " + (it.title || "") + " " + (it.site || "")).toLowerCase(), tg = (it.tags || []).map((x) => x.toLowerCase()),
-        cs = it.collections.map((x) => x.toLowerCase());
+  const h = fold((it.handle || "") + " " + (it.name || "") + " " + (it.title || "") + " " + (it.site || "")), tg = (it.tags || []).map(fold),
+        cs = it.collections.map(fold), tx = fold(kinTextOf(it) + " " + (it.text || "") + " " + (it.bio || "") + " " + (it.note || ""));
   return T.every((x) => x.k === "tag" ? tg.some((g) => g.includes(x.v))
     : x.k === "user" ? h.includes(x.v)
-    : h.includes(x.v) || tg.some((g) => g.includes(x.v)) || cs.some((c) => c.includes(x.v)));
+    : h.includes(x.v) || tx.includes(x.v) || tg.some((g) => g.includes(x.v)) || cs.some((c) => c.includes(x.v)));
 }
 
 const getAll = async () => {
@@ -157,8 +187,14 @@ async function renderCols() {
     });
 
     delBtn.addEventListener("click", async () => {
-      if (!confirm(`¿Eliminar la colección «${name}»? Los tweets guardados no se borran; solo pierden esta colección.`)) return;
+      if (!confirm(`¿Eliminar la colección «${name}»? Los posts no se borran: solo salen de esta colección. Podés restaurarla desde «Eliminadas».`)) return;
       const { items, cols } = await getAll();
+      const keys = items.filter((i) => i.collections.includes(name)).map(keyOf);
+      const prev = await chrome.storage.local.get([KEY_TRASH, "xception-col-recent"]);
+      const trash = prev[KEY_TRASH] || {};
+      trash[name] = { at: Date.now(), keys, color: OVR[name] || "", recent: (prev["xception-col-recent"] || {})[name] || 0 };
+      const { "xception-col-forgot": fg = {} } = await chrome.storage.local.get("xception-col-forgot"); delete fg[name];
+      await chrome.storage.local.set({ [KEY_TRASH]: trash, "xception-col-forgot": fg });
       items.forEach((i) => (i.collections = i.collections.filter((c) => c !== name)));
       await setAll(items, cols.filter((c) => c !== name));
       const { "xception-col-recent": rec = {} } = await chrome.storage.local.get("xception-col-recent");
@@ -168,7 +204,7 @@ async function renderCols() {
       // que el otro navegador también la elimine (y no la vuelva a traer)
       const { "xception-col-tomb": ct = {} } = await chrome.storage.local.get("xception-col-tomb");
       ct[name] = Date.now(); await chrome.storage.local.set({ "xception-col-tomb": ct });
-      flash("Eliminada ✓");
+      flash("Eliminada ✓ · se restaura desde «Eliminadas»");
       renderAll();
     });
 
@@ -211,13 +247,15 @@ async function renderItems() {
       <div class="item-top">
         <span class="handle" title="${esc(labelOf(it))}">${esc(labelOf(it))}</span>
         <span class="cols">${colsLine(it)}</span>
+        <button class="icon move-toggle" title="Cambiar de colección" aria-label="Cambiar de colección"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h4l1.5 1.5h5.5v6.5h-11zM8 8v3M6.5 9.5h3"/></svg></button>
         <button class="icon tag-toggle" title="Etiquetas">#</button>
         <button class="icon" title="Abrir" aria-label="Abrir"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5h6.5V10M12.5 3.5 4 12"/></svg></button>
         <button class="icon danger" title="Borrar este guardado" aria-label="Borrar este guardado"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 9h5.8l.6-9"/></svg></button>
       </div>
       <div class="tags"${(it.tags||[]).length ? "" : " hidden"}></div>
     `;
-    const [, openBtn, delBtn] = div.querySelectorAll(".item-top .icon");
+    const [, , openBtn, delBtn] = div.querySelectorAll(".item-top .icon");
+    div.querySelector(".move-toggle").addEventListener("click", () => toggleMove(div, it));
     div.querySelector(".tag-toggle").addEventListener("click", () => {
       const t = div.querySelector(".tags");
       t.hidden = false;
@@ -295,13 +333,109 @@ async function renderItems() {
   }
 }
 
+/* ── cambiar un post de colección: todas tus colecciones como chispas. Prendida = el post está ahí.
+   Tocás para sumarlo o sacarlo; escribís para buscar, y si no existe, la creás ahí mismo ── */
+function toggleMove(div, it) {
+  const open = div.querySelector(".movebox");
+  if (open) { open.remove(); return; }
+  document.querySelectorAll(".movebox").forEach((b) => b.remove());
+  const box = document.createElement("div");
+  box.className = "movebox";
+  box.innerHTML = `<input class="mv-q" placeholder="buscar o crear colección" aria-label="Buscar o crear colección" autocomplete="off" spellcheck="false"><div class="mv-list"></div>`;
+  div.querySelector(".item-top").after(box);
+  const q = box.querySelector(".mv-q"), list = box.querySelector(".mv-list");
+  const paint = async () => {
+    const { items, cols } = await getAll();
+    const cur = items.find((x) => keyOf(x) === keyOf(it)); if (!cur) { box.remove(); return; }
+    const f = fold(q.value.trim()), raw = q.value.trim();
+    const names = sortCols(cols.filter((c) => !isAccountCol(c))).filter((c) => !f || fold(c).includes(f));
+    list.innerHTML = names.map((c) => `<button class="mv${cur.collections.includes(c) ? " on" : ""}" data-c="${esc(c)}" style="${cur.collections.includes(c) ? chipStyle(c) : ""}">${cur.collections.includes(c) ? "✓ " : ""}${esc(c)}</button>`).join("")
+      + (raw && !cols.some((c) => c.toLowerCase() === raw.toLowerCase()) ? `<button class="mv new" data-new="1" data-c="${esc(raw)}">+ crear «${esc(raw)}»</button>` : "")
+      || '<span class="empty">Ninguna colección coincide.</span>';
+    list.querySelectorAll(".mv").forEach((b) => b.addEventListener("click", () => setIn(b.dataset.c, !cur.collections.includes(b.dataset.c))));
+  };
+  const setIn = async (name, on) => {
+    const { items, cols } = await getAll();
+    const t = items.find((x) => keyOf(x) === keyOf(it)); if (!t) return;
+    t.collections = on ? [...new Set([...t.collections, name])] : t.collections.filter((c) => c !== name);
+    const cs = new Set(cols); if (on) cs.add(name);
+    await setAll(items, cs);
+    if (on) {
+      const { "xception-col-recent": rec = {}, "xception-col-tomb": ct = {} } = await chrome.storage.local.get(["xception-col-recent", "xception-col-tomb"]);
+      rec[name] = Date.now(); delete ct[name];   // usarla de nuevo la saca de las eliminadas
+      await chrome.storage.local.set({ "xception-col-recent": rec, "xception-col-tomb": ct });
+    }
+    it.collections = t.collections;
+    div.querySelector(".cols").innerHTML = colsLine(t);
+    flash(on ? `Ahora en «${name}» ✓` : `Fuera de «${name}» ✓`);
+    if (q.value) q.value = "";
+    paint(); renderCols(); renderTrash();
+  };
+  q.addEventListener("input", paint);
+  q.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { box.remove(); return; }
+    if (e.key !== "Enter") return;
+    const first = list.querySelector(".mv"); if (first) first.click();
+  });
+  paint(); q.focus();
+}
+
+/* ── colecciones eliminadas: restaurarlas con los posts que tenían (los que sigan guardados) ──
+   Además de las que se eliminan desde acá, se listan las que figuran como eliminadas de antes (sin la lista de
+   posts: vuelven vacías) */
+async function renderTrash() {
+  const s = await chrome.storage.local.get([KEY_TRASH, "xception-col-tomb", KEY_COLS, "xception-col-forgot"]);
+  const trash = s[KEY_TRASH] || {}, ct = s["xception-col-tomb"] || {}, cols = new Set(s[KEY_COLS] || []), fg = s["xception-col-forgot"] || {};
+  const all = new Map();
+  for (const [n, at] of Object.entries(ct)) if (!cols.has(n) && !isAccountCol(n) && !fg[n]) all.set(n, { at, keys: [] });
+  for (const [n, e] of Object.entries(trash)) if (!cols.has(n)) all.set(n, e);
+  const list = [...all].sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, 40);
+  const det = document.getElementById("trash"), box = document.getElementById("trash-list");
+  det.hidden = !list.length;
+  det.querySelector("summary").textContent = `Eliminadas (${list.length})`;
+  box.innerHTML = list.map(([n, e]) => `<div class="row" data-n="${esc(n)}"><span class="name">${esc(n)}<span class="n">${(e.keys || []).length || ""}</span></span>
+    <span class="when">${e.at ? ago(e.at) : ""}</span>
+    <button class="icon" data-op="restore" title="Restaurar con sus posts" aria-label="Restaurar"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6.5h6a3.5 3.5 0 0 1 0 7H6M3.5 6.5 6.5 3.5M3.5 6.5l3 3"/></svg></button>
+    <button class="icon danger" data-op="forget" title="Sacar de la lista (no se puede deshacer)" aria-label="Sacar de la lista"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>`).join("");
+  box.querySelectorAll("button[data-op]").forEach((b) => b.addEventListener("click", () => {
+    const n = b.closest(".row").dataset.n;
+    if (b.dataset.op === "restore") restoreCol(n); else forgetCol(n);
+  }));
+}
+async function restoreCol(name) {
+  const s = await chrome.storage.local.get([KEY_TRASH, "xception-col-tomb", "xception-col-recent", KEY_COLORS]);
+  const trash = s[KEY_TRASH] || {}, e = trash[name] || {}, keys = new Set(e.keys || []);
+  const { items, cols } = await getAll();
+  let n = 0;
+  for (const i of items) if (keys.has(keyOf(i)) && !i.collections.includes(name)) { i.collections = [...i.collections, name]; n++; }
+  const ct = s["xception-col-tomb"] || {}; delete ct[name];
+  delete trash[name];
+  OVR = s[KEY_COLORS] || {}; if (e.color && !OVR[name]) OVR[name] = e.color;
+  const rec = s["xception-col-recent"] || {}; rec[name] = Math.max(rec[name] || 0, e.recent || Date.now());
+  await chrome.storage.local.set({ "xception-col-tomb": ct, [KEY_TRASH]: trash, [KEY_COLORS]: OVR, "xception-col-recent": rec });
+  await setAll(items, new Set([...cols, name]));
+  const gone = keys.size - n;
+  flash(`«${name}» restaurada con ${n} post${n === 1 ? "" : "s"}${gone > 0 ? ` (${gone} ya no estaban guardados)` : ""} ✓`);
+  renderAll();
+}
+async function forgetCol(name) {
+  if (!confirm(`¿Sacar «${name}» de Eliminadas? Ya no se va a poder restaurar.`)) return;
+  const s = await chrome.storage.local.get(KEY_TRASH);
+  const trash = s[KEY_TRASH] || {}; delete trash[name];
+  await chrome.storage.local.set({ [KEY_TRASH]: trash });
+  // sigue anotada como eliminada (para que el otro navegador no la reviva): solo deja de listarse
+  const { "xception-col-forgot": fg = {} } = await chrome.storage.local.get("xception-col-forgot");
+  fg[name] = Date.now(); await chrome.storage.local.set({ "xception-col-forgot": fg });
+  renderTrash();
+}
+
 // redibujar sin perder el lugar: cada lista conserva su propio scroll
 async function renderAll() {
   const c = document.getElementById("cols"), i = document.getElementById("items");
   const sc = c.scrollTop, si = i.scrollTop;
   const s = await chrome.storage.local.get(KEY_COLORS);
   OVR = s[KEY_COLORS] || {};
-  await Promise.all([renderCols(), renderItems()]);
+  await Promise.all([renderCols(), renderItems(), renderTrash()]);
   c.scrollTop = sc; i.scrollTop = si;
 }
 
@@ -455,7 +589,7 @@ async function renderSync() {
   if (q && st && st.ok) box.className = "sync wait";
   t.textContent = (!st ? "Todavía no se sincronizó con Xception"
     : st.ok ? `Sincronizado con Xception ${ago(st.at)}`
-    : "Pendiente: abrí Iniciar-Xception.bat y se manda solo") + caps;
+    : "Pendiente: abrí Iniciar-Xception y se manda solo") + caps;
 }
 document.getElementById("sync-now").addEventListener("click", async () => {
   document.getElementById("sync-t").textContent = "Mandando…";
@@ -598,6 +732,7 @@ async function kinLoad() {
     await chrome.storage.local.set({ [KEY_TEXTS]: keep });
   }
   if (KIN.texts) kinIndex((await getAll()).items);
+  if (terms().length) renderAll();   // con una búsqueda escrita, que ya cuente el texto recién llegado de la app
 }
 kinLoad();
 renderSync();
