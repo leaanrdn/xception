@@ -1,0 +1,31 @@
+# ── Datos personales: NUNCA al repo ──────────────────────────────
+# La base real de Xception y todo lo que se le parezca.
+xception-data.json
+extension-data.json
+lectura.json
+publicado.json
+*.bak.json
+*.tmp
+explayes/
+xauth.config.json
+XCEPTION data/
+_respaldo*/
+
+# Sesión de X (auth_token + ct0). Equivale a una contraseña.
+cookies.txt
+*.cookies
+
+# Capturas guardadas (viven en Imágenes\Xception)
+capturas/
+*.png
+!docs/**/*.png
+!extension/icons/*.png
+
+# ── Sistema ──────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+node_modules/
+__pycache__/
+.env
+.env.*

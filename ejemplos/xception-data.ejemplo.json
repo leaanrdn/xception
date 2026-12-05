@@ -1,0 +1,72 @@
+{
+  "collections": [
+    {
+      "id": "demo0001ejemplo",
+      "name": "historia de internet",
+      "color": "blue",
+      "createdAt": 1764892800000,
+      "updatedAt": 1764892800000,
+      "tweets": [
+        {
+          "id": "demo0002ejemplo",
+          "statusId": "20",
+          "url": "https://x.com/jack/status/20",
+          "handle": "jack",
+          "uname": "jack",
+          "text": "just setting up my twttr",
+          "note": "El primer tweet público.",
+          "extNote": "",
+          "tags": ["twitter", "historia"],
+          "addedAt": 1764892800000
+        },
+        {
+          "id": "demo0003ejemplo",
+          "kind": "link",
+          "statusId": "lnk_yt_jNQXAC9IVRw",
+          "url": "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+          "provider": "youtube",
+          "vid": "jNQXAC9IVRw",
+          "site": "youtube.com",
+          "handle": "youtube.com",
+          "title": "Me at the zoo",
+          "text": "Me at the zoo",
+          "uname": "youtube.com",
+          "note": "El primer video subido a YouTube.",
+          "extNote": "",
+          "tags": ["youtube", "historia"],
+          "addedAt": 1764892860000
+        }
+      ]
+    },
+    {
+      "id": "demo0004ejemplo",
+      "name": "lecturas",
+      "color": "orange",
+      "createdAt": 1764892800000,
+      "updatedAt": 1764892800000,
+      "tweets": [
+        {
+          "id": "demo0005ejemplo",
+          "kind": "link",
+          "statusId": "lnk_ejemplo_wikipedia",
+          "url": "https://es.wikipedia.org/wiki/World_Wide_Web",
+          "provider": "page",
+          "site": "es.wikipedia.org",
+          "handle": "es.wikipedia.org",
+          "title": "World Wide Web — Wikipedia",
+          "text": "World Wide Web — Wikipedia",
+          "uname": "es.wikipedia.org",
+          "note": "Un link común: se guarda solo la dirección y sus datos de vista previa.",
+          "extNote": "",
+          "tags": ["web"],
+          "addedAt": 1764892920000
+        }
+      ]
+    }
+  ],
+  "gone": { "tweets": {}, "cols": {} },
+  "alias": {},
+  "autoImport": {},
+  "lecHl": [],
+  "accLinks": {}
+}

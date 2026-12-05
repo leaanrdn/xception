@@ -1,0 +1,157 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><style>
+  /* Éter (1.38): el mismo sistema que la app. Plata y blanco para la interfaz; el color, solo en las chispas de cada colección */
+  @font-face { font-family: 'Archivo'; src: url(fonts/archivo.woff2) format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; }
+  :root { --line: rgba(238,240,243,.09); --text: #F4EEE2; --muted: #C3C8CF; --faint: #A4A9B2; --azogue: #CDD2DA; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { width: 360px; margin: 0; padding: 16px 18px 14px; color: var(--text); font: 13px/1.5 'Archivo', system-ui, sans-serif;
+         background: #0A0B0D radial-gradient(120% 50% at 50% -12%, rgba(169,198,255,.09), rgba(169,198,255,0) 70%); }
+  svg.i { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: square; stroke-linejoin: miter; flex: none; display: block; }
+  :focus-visible { outline: 1px solid var(--azogue); outline-offset: 2px; }
+  .scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2E323A transparent; padding-right: 2px; }
+  #cols.scroll { max-height: 170px; }
+  #items.scroll { max-height: 250px; }
+  #cols { position: relative; }
+  /* 1.43: las palabras que se repiten en los posts de una colección, al pasar el mouse por ella */
+  .row.kin-src { background: rgba(238,240,243,.04); }
+  .kin-pop { position: absolute; left: 0; right: 2px; z-index: 3; pointer-events: none; display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+             padding: 6px 6px 7px; background: rgba(12,13,16,.97); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 12px 30px -12px rgba(0,0,0,.9); }
+  .kin-pop .kw { border: 1px solid rgba(238,240,243,.18); border-radius: 999px; padding: 1px 8px; font-size: 12px; color: var(--text); }
+  .top { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .mark { position: relative; width: 22px; height: 21px; flex: none; }
+  .mark > b { position: absolute; left: 0; top: 0; width: 12px; height: 19px; border: 1px solid var(--azogue); border-radius: 3px; }
+  .mark > i { position: absolute; left: 17px; width: 2px; height: 2px; border-radius: 50%; background: var(--c); box-shadow: 0 0 3px 1px var(--c); }
+  h1 { margin: 0; font: 300 19px/1 'Archivo', system-ui, sans-serif; font-stretch: 125%; color: var(--text); }
+  .count { color: var(--faint); font-size: 12px; margin: 6px 0 12px; }
+  /* la sincronización: una chispa que dice si llegó (turquesa) o está pendiente (naranja); el texto, apenas */
+  .sync { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--faint); min-width: 0; }
+  .sync #sync-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+  .sync .dot { width: 5px; height: 5px; border-radius: 50%; background: #5E636B; flex-shrink: 0; }
+  .sync.ok .dot { background: #7FE3DA; box-shadow: 0 0 6px 1px rgba(127,227,218,.6); }
+  .sync.wait .dot { background: #F5A63F; box-shadow: 0 0 6px 1px rgba(245,166,63,.6); }
+  .sync button { background: none; border: 0; color: var(--azogue); border-radius: 4px; cursor: pointer; padding: 0; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; }
+  .sync button:hover { color: var(--text); background: rgba(238,240,243,.06); }
+  /* lo que se hace sobre la pestaña abierta va primero */
+  .grab { display: grid; grid-template-columns: 1fr 1.25fr; gap: 8px; margin-bottom: 8px; }
+  .grab button { display: flex; align-items: center; justify-content: center; gap: 8px; background: none; border: 1px solid rgba(238,240,243,.30); color: var(--text);
+                 border-radius: 4px; cursor: pointer; font: 500 12.5px 'Archivo', system-ui, sans-serif; padding: 9px 6px; }
+  .grab button:hover { background: rgba(238,240,243,.05); border-color: rgba(238,240,243,.6); box-shadow: 0 0 16px -6px rgba(169,198,255,.5); }
+  .search { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; color: var(--text);
+            font: 13px 'Archivo', system-ui, sans-serif; padding: 9px 0; outline: none; margin: 4px 0 2px; }
+  .search:focus { border-color: var(--azogue); }
+  .search::placeholder { color: var(--faint); }
+  h2 { font: 400 12px 'Archivo', system-ui, sans-serif; color: var(--faint); letter-spacing: 0; text-transform: none; margin: 16px 0 6px; }
+  .row { display: flex; align-items: center; gap: 10px; background: none; border: 0; border-bottom: 1px solid rgba(238,240,243,.05); border-radius: 0; padding: 3px 2px; margin: 0; }
+  .row .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; color: #DADDE2; }
+  .row .name:hover { color: var(--text); }
+  .row .name .n { color: var(--faint); margin-left: 6px; font-variant-numeric: tabular-nums; }
+  /* el color de la colección es una chispa; se ve de 5 px y se toca en 26 */
+  /* 1.42: la misma chispa que cada colección tiene en el inicio de la app: el centro es de su color (no blanco) y la luz, también */
+  .col-dot { width: 6px; height: 6px; border-radius: 50%; border: 0 !important; background: color-mix(in srgb, currentColor 75%, #fff) !important;
+             box-shadow: 0 0 6px 1px color-mix(in srgb, currentColor 80%, transparent); flex-shrink: 0; cursor: pointer; padding: 0; position: relative; margin: 0 4px; }
+  .col-dot::before { content: ""; position: absolute; inset: -10px; }
+  .col-dot:hover { box-shadow: 0 0 10px 3px color-mix(in srgb, currentColor 80%, transparent); }
+  .palette { display: flex; gap: 8px; align-items: center; padding: 8px 2px 10px 22px; }
+  .sw { width: 16px; height: 16px; border-radius: 50%; border: 1px solid transparent; cursor: pointer; padding: 0; position: relative; }
+  .sw::before, .sw-reset::before { content: ""; position: absolute; inset: -4px; }
+  .sw.on { box-shadow: 0 0 0 2px #0A0B0D, 0 0 0 3px var(--text); }
+  .sw-reset { background: none; border: 1px solid var(--line); color: var(--faint); border-radius: 4px; width: 22px; height: 18px; cursor: pointer; font-size: 11px; padding: 0; position: relative; }
+  .icon { background: none; border: none; color: var(--faint); cursor: pointer; font: 13px 'Archivo', system-ui, sans-serif; padding: 0; border-radius: 4px; flex-shrink: 0;
+          min-width: 26px; min-height: 26px; display: inline-flex; align-items: center; justify-content: center; opacity: .55; }
+  .row:hover .icon, .item:hover .icon, .icon:focus-visible { opacity: 1; }
+  .icon:hover { color: var(--text); background: rgba(238,240,243,.06); }
+  .icon.danger:hover { color: #E8806E; }
+  .item { background: none; border: 0; border-bottom: 1px solid rgba(238,240,243,.05); border-radius: 0; padding: 4px 2px; margin: 0; }
+  .item-top { display: flex; align-items: center; gap: 6px; }
+  .handle { flex: 0 1 auto; max-width: 42%; font: 500 12.5px 'Archivo', system-ui, sans-serif; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cols { flex: 1; min-width: 0; color: var(--faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px; align-items: center; }
+  .tag { background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); cursor: pointer; font: 12px 'Archivo', system-ui, sans-serif; padding: 2px 9px; }
+  .tag:hover { color: #E8806E; border-color: rgba(232,128,110,.4); }
+  .tag-add { background: none; border: none; border-bottom: 1px solid var(--line); color: var(--text); font: 12px 'Archivo', system-ui, sans-serif; outline: none; padding: 3px 2px; width: 82px; }
+  .tag-add:focus { border-bottom-color: var(--azogue); }
+  .in { flex: 1; background: none; border: 0; border-bottom: 1px solid var(--azogue); border-radius: 0; color: var(--text); font: 13px 'Archivo', system-ui, sans-serif; padding: 5px 2px; outline: none; min-width: 0; }
+  .actions { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .actions button, .actions .btn-label { display: block; width: 100%; margin: 0; padding: 8px; border-radius: 4px; cursor: pointer; font: 12.5px 'Archivo', system-ui, sans-serif; }
+  .actions #paste-box { grid-column: 1 / -1; }
+  .primary { background: none; border: 1px solid rgba(238,240,243,.30); color: var(--text); font-weight: 500; }
+  .ghost { background: none; border: 1px solid var(--line); color: var(--muted); }
+  .ghost:hover, .primary:hover { color: var(--text); border-color: rgba(238,240,243,.35); background: rgba(238,240,243,.04); }
+  .danger-btn { background: none; border: 1px solid rgba(232,128,110,.35); color: #E8806E; }
+  .hint { color: var(--faint); font-size: 12px; line-height: 1.5; margin-top: 10px; }
+  .btn-label { text-align: center; }
+  #paste-box textarea { width: 100%; background: none; border: 1px solid var(--line); border-radius: 4px; color: var(--text); font: 12px 'Archivo', system-ui, sans-serif; padding: 8px; outline: none; resize: vertical; }
+  .mini-row { display: flex; gap: 6px; margin: 8px 0; }
+  .mini-row button { margin: 0; font-size: 12px; padding: 7px; }
+  .ok { color: #7FE3DA; font-size: 12px; min-height: 16px; margin-top: 6px; }
+  .empty { color: var(--faint); font-size: 12px; padding: 4px 2px; }
+  .capinfo { color: var(--faint); font: 12px/1.5 'Archivo', system-ui, sans-serif; margin: 2px 0 4px; }
+  .capinfo:empty { display: none; }
+  .capinfo a { color: var(--text); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .capinfo .bad { color: #E8806E; }
+  .capinfo .good { color: #7FE3DA; }
+  .item.undo { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--faint); font-size: 12px; padding: 4px 2px; }
+  .item.undo b { color: var(--text); font: 500 12.5px 'Archivo', system-ui, sans-serif; }
+  .undo-b { background: none; border: 0; color: var(--text); font: 500 12.5px 'Archivo', system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 4px 6px; border-radius: 4px; min-height: 24px; }
+  .backup { margin-top: 14px; }
+  .backup summary { cursor: pointer; color: var(--faint); font-size: 12px; padding: 4px 0; list-style: none; width: max-content; border-radius: 4px; }
+  .backup summary::-webkit-details-marker { display: none; }
+  .backup summary:hover { color: var(--text); }
+  .backup .actions { margin-top: 8px; }
+  /* traer posts de una cuenta: una fila por cuenta, con su avance */
+  .hv-go { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; background: none; border: 1px solid rgba(238,240,243,.30); color: var(--text);
+           border-radius: 4px; cursor: pointer; font: 500 12.5px 'Archivo', system-ui, sans-serif; padding: 9px 6px; margin-bottom: 8px; }
+  .hv-go:hover { background: rgba(238,240,243,.05); border-color: rgba(238,240,243,.6); }
+  .hv-row { border-bottom: 1px solid rgba(238,240,243,.05); padding: 4px 2px 6px; }
+  .hv-top { display: flex; align-items: center; gap: 6px; }
+  .hv-h { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 12.5px 'Archivo', system-ui, sans-serif; }
+  .hv-h i { font-style: normal; color: var(--faint); font-weight: 400; }
+  .hv-n { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hv-bar { height: 2px; background: rgba(238,240,243,.08); border-radius: 2px; margin: 4px 0 2px; overflow: hidden; }
+  .hv-bar i { display: block; height: 100%; background: var(--azogue); }
+  .hv-why { color: var(--faint); font-size: 12px; line-height: 1.4; }
+  .hv-why.warn { color: #F5C08A; }
+  .hv-row .icon { opacity: .8; }
+  button, .btn-label { transition: scale .15s ease-out, background .15s, color .15s, border-color .15s, opacity .15s; }
+  @media (prefers-reduced-motion: no-preference) { button:not(:disabled):active, .btn-label:active { scale: .96; } }
+</style></head>
+<body>
+  <div class="top"><span class="mark" aria-hidden="true"><b></b><i style="top:0px;--c:#FF7A5C"></i><i style="top:3px;--c:#D3945A"></i><i style="top:6px;--c:#6E9BFF"></i><i style="top:9px;--c:#F5A63F"></i><i style="top:12px;--c:#AEB6C0"></i><i style="top:15px;--c:#4FE0D6"></i><i style="top:18px;--c:#E8EAF0"></i></span><h1>xception</h1>
+    <div class="sync" id="sync"><span class="dot"></span><span id="sync-t">—</span><button id="sync-now" title="Mandar ahora a Xception" aria-label="Mandar ahora a Xception"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 6.5A5 5 0 0 0 4 4.6M3 9.5A5 5 0 0 0 12 11.4M3.8 2.3v2.6h2.6M12.2 13.7v-2.6H9.6"/></svg></button></div>
+  </div>
+  <div class="count" id="count">—</div>
+  <div class="grab">
+    <button id="cap" title="Marcá un recuadro de la pantalla. Va a Imágenes › Xception"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 5.5v-3h3M10.5 2.5h3v3M13.5 10.5v3h-3M5.5 13.5h-3v-3"/><circle cx="8" cy="8" r="2"/></svg>Captura</button>
+    <button id="savepage" title="Guarda el link de esta página o video (YouTube, Vimeo, cualquier sitio)"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Guardar página</button>
+  </div>
+  <button id="harvest" class="hv-go" hidden title="Abre el aviso en el perfil: trae todos sus posts a la colección @cuenta, en una ventana aparte"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg><span>Traer sus posts</span></button>
+  <div class="capinfo" id="capinfo"></div>
+  <div id="hv" hidden><h2>Traer posts</h2><div id="hv-list"></div></div>
+  <input id="q" class="search" placeholder="buscar" title="Colección, #etiqueta, @usuario o título" aria-label="Buscar" autocomplete="off" spellcheck="false">
+
+  <h2>Colecciones</h2>
+  <div id="cols" class="scroll"></div>
+
+  <h2>Guardados</h2>
+  <div id="items" class="scroll"></div>
+
+  <details class="backup" id="backup">
+  <summary>Copia y restauración</summary>
+  <div class="actions">
+    <button class="ghost" id="export">Descargar JSON</button>
+    <button class="ghost" id="copy">Copiar JSON</button>
+    <label class="ghost btn-label" for="restore-file">Cargar JSON</label>
+    <input type="file" id="restore-file" accept=".json,application/json" style="display:none">
+    <button class="ghost" id="paste-restore">Pegar JSON</button>
+    <div id="paste-box"></div>
+    <button class="danger-btn" id="clear" style="grid-column:1 / -1">Vaciar guardados</button>
+  </div>
+  <div class="hint">Se sincroniza solo con Xception mientras Iniciar-Xception.bat esté abierto. Las capturas van a Imágenes › Xception; de links y videos se guarda solo el link. Clic derecho sobre un link o video: «Guardar en Xception». «Descargar JSON» queda como copia manual fechada.</div>
+  </details>
+  <div class="ok" id="msg"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

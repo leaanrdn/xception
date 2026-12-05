@@ -1,0 +1,27 @@
+/* fondo oscuro forzado: en el tema claro de X el botón se veía blanco */
+.xcp-btn {
+  background: #0A0B0D !important;
+  border: 1px solid rgba(205,210,218,.45);
+  border-radius: 999px;
+  color: #EEF0F3;
+  cursor: pointer;
+  font: 600 12px/1 system-ui, sans-serif;
+  margin-left: 10px;
+  padding: 5px 10px;
+  align-self: center;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1;
+}
+.xcp-btn:hover { background: #111317 !important; border-color: #CDD2DA; box-shadow: 0 0 12px -2px rgba(169,198,255,.6); }
+/* apretar: 0,96 en 150 ms (nada con «reducir movimiento») */
+.xcp-btn { transition: scale .15s ease-out, border-color .15s; }
+@media (prefers-reduced-motion: no-preference) { .xcp-btn:active { scale: .96; } }
+.xcp-btn.xcp-on { font-weight: 700; box-shadow: 0 0 0 1px currentColor inset; }
+
+/* el apartado de colecciones vive en picker.js, dentro de un shadow DOM */
+
+/* en el perfil, el X+ de la cuenta mide lo mismo que Seguir */
+.xcp-acc-btn { height: 36px; padding: 0 14px; font-size: 13px; margin-left: 8px; }
