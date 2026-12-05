@@ -1,4 +1,4 @@
-# Extensión de Xception (v1.48)
+# Extensión de Xception (v1.49)
 
 Extensión para Chrome, Brave y Edge (Manifest V3). Agrega un botón **X+** en X, Instagram,
 TikTok y YouTube para guardar en tus colecciones sin salir de la página, y se sincroniza
@@ -16,6 +16,18 @@ sola con la app.
 | **Capturas** | **Alt+Shift+S**: arrastrás un recuadro (o un clic toma la pantalla visible) y elegís colección |
 | **Traer posts de una cuenta** | Botón **⇣** en un perfil: abre una ventana aparte y baja la página a ritmo humano (3 a 7 s) juntando todos los posts en la colección `@cuenta`. Si aparece un login o un captcha, se detiene y avisa: no los resuelve solo |
 | **Panel** (el ícono de la barra) | El panel de Xception: ver abajo |
+
+### Si un sitio cambia
+
+Los sitios cambian sus páginas sin aviso y a veces el X+ deja de encontrar su lugar. La
+extensión se da cuenta sola: si abrís un post o un video y a los 10 segundos no hay X+,
+aparece abajo a la derecha un botón **«X+ Guardar en Xception»** que guarda igual, y el
+panel avisa qué sitio cambió. Clic derecho → *Guardar esta página en Xception* también
+sigue andando.
+
+Todos los lugares donde se engancha el X+ están en un solo archivo,
+[`selectores.js`](selectores.js). Cómo arreglarlo paso a paso:
+[docs/ARREGLAR.md](../docs/ARREGLAR.md).
 
 ## El panel
 
@@ -76,6 +88,7 @@ extensión.
 |---|---|
 | `manifest.json` | Permisos, sitios donde corre cada script y atajo de captura |
 | `background.js` | Trabajo en segundo plano: sincronización, capturas, menú de clic derecho, migraciones |
+| `selectores.js` | **Dónde va el X+ en cada sitio** (lo único que suele romperse cuando un sitio cambia) y el vigía que muestra el botón de repuesto y avisa al panel |
 | `picker.js` | El recuadro de elegir colección (compartido por todos los sitios, en *shadow DOM*) |
 | `content.js` + `content.css` | Botón X+ en X |
 | `inject.js` | Lee las respuestas que X ya trajo para armar el tweet completo (no hace pedidos propios) |

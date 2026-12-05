@@ -4,6 +4,7 @@
    otra página para links, videos y capturas. */
 
 const XCP = window.__XCP;
+const SEL = window.__XCP_SEL.x;   // dónde va el X+ en X: selectores.js
 const KEY_ITEMS = XCP.KEY_ITEMS;
 
 /* ── datos del tweet en el DOM ────────────────────────────────────────── */
@@ -115,10 +116,10 @@ async function refreshButton(btn, statusId) {
 }
 
 // los posts de la lista: los <article> que no están adentro de otro (los de adentro son citados)
-const topArticles = () => [...document.querySelectorAll("article")].filter((a) => !(a.parentElement && a.parentElement.closest("article")));
+const topArticles = () => [...document.querySelectorAll(SEL.post)].filter((a) => !(a.parentElement && a.parentElement.closest(SEL.post)));
 function inject(article) {
   if (article.querySelector(".xcp-btn")) return;
-  const bar = [...article.querySelectorAll('div[role="group"]')].find((g) => ownOf(g, article));
+  const bar = [...article.querySelectorAll(SEL.actionBar)].find((g) => ownOf(g, article));
   if (!bar) return;
   const info = tweetInfo(article);
   if (!info) return;   // un anuncio no tiene link propio: sin botón (si el link llega después, el próximo cambio de la página lo pone)
@@ -235,6 +236,7 @@ function injectProfile() {
 
 const scan = () => { topArticles().forEach(inject); injectProfile(); };
 new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+window.__XCP_WATCH("x");
 scan();
 
 function refreshAllButtons() {

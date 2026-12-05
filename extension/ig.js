@@ -15,10 +15,11 @@ css.textContent = "[data-xcp-hide]{display:none!important}";
 
 // Guardar sin guardar / ya guardado. El ya guardado cambia según el idioma: «Eliminar», «Quitar» o «Suprimir»
 // (Instagram en español de España, medido en tu cuenta)
-const SAVE = ["Guardar", "Eliminar", "Quitar", "Suprimir", "Save", "Remove"].map((l) => `svg[aria-label="${l}"]`).join(",");
-const LIKE = 'svg[aria-label="Me gusta"],svg[aria-label="Ya no me gusta"],svg[aria-label="Like"],svg[aria-label="Unlike"]';
+const SEL = window.__XCP_SEL.ig;   // dónde va el X+ en Instagram: selectores.js
+const SAVE = SEL.save;
+const LIKE = SEL.like;
 // la barra de un post también tiene Comentar o Compartir (la fila de un comentario tiene Me gusta, pero no esos)
-const BAR2 = 'svg[aria-label="Comentar"],svg[aria-label="Compartir"],svg[aria-label="Comment"],svg[aria-label="Share"]';
+const BAR2 = SEL.bar2;
 // sin sesión no hay <article>: un post se reconoce por sus botones (Me gusta, Guardar) o su fecha
 const POSTISH = "article,main,[role=main],nav,time," + SAVE + "," + LIKE;
 const hasPost = (el) => !!el.querySelector(POSTISH);
@@ -46,7 +47,7 @@ function sweep() {
   // ventanas de aviso: primero su propia ✕ (así Instagram limpia lo suyo), y se esconden igual
   for (const d of document.querySelectorAll('[role=dialog],[aria-modal="true"]')) {
     if (d.closest("[data-xcp-hide]") || !isWall(d)) continue;
-    const x = d.querySelector('svg[aria-label="Cerrar"],svg[aria-label="Close"]');
+    const x = d.querySelector(SEL.close);
     const b = x && x.closest('[role=button],button');
     coverOf(d).setAttribute("data-xcp-hide", ""); walls++;
     if (b) try { b.click(); } catch (e) { }
@@ -278,8 +279,8 @@ async function refreshAcc(btn) {
 }
 function injectProfile() {
   const info = igProfileInfo(); if (!info) return;
-  const hd = document.querySelector("header");
-  const fb = [...hd.querySelectorAll("button,[role=button]")].find((b) => /^(Seguir|Siguiendo|Follow|Following|Editar perfil|Edit profile|Seguir también|Follow back)$/i.test((b.innerText || "").trim()));
+  const hd = document.querySelector(SEL.profileHeader);
+  const fb = [...hd.querySelectorAll("button,[role=button]")].find((b) => SEL.followText.test((b.innerText || "").trim()));
   let row = null;
   if (fb) { row = fb; for (let i = 0; i < 4 && row.parentElement; i++) { row = row.parentElement; if (getComputedStyle(row).display === "flex" && row.children.length >= 2) break; } }
   else { const h2 = hd.querySelector("h2"); row = h2.parentElement && h2.parentElement.parentElement; }
@@ -316,6 +317,7 @@ const mo2 = new MutationObserver(kick);
 mo2.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class"] });
 if (document.body) mo2.observe(document.body, { attributes: true, attributeFilter: ["style", "class"] });
 run();
+if (XCP) window.__XCP_WATCH("ig");
 if (XCP) {
   XCP.onColors(() => document.querySelectorAll(".xcp-ig:not(.xcp-acc-btn)").forEach(refresh));
   chrome.storage.onChanged.addListener((ch) => { if (ch[XCP.KEY_ITEMS]) { document.querySelectorAll(".xcp-ig:not(.xcp-acc-btn)").forEach(refresh); document.querySelectorAll(".xcp-acc-btn").forEach(refreshAcc); } });

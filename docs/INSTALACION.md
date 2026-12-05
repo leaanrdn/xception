@@ -204,6 +204,7 @@ repetí con una carpeta nueva y otra fecha en `publicado.json`.
 | Doble clic en `Iniciar-Xception` y no pasa nada / se cierra | Falta Python 3 | Paso 1. La ventana dice qué instalar |
 | *"El puerto 8765 ya está en uso"* | Ya hay un Xception abierto | Usá esa ventana, o cerrala y volvé a abrir |
 | Aviso naranja *"servidor nuevo"* o *"solo en este navegador"* | La página no la sirve el servidor | Abrí la app desde `Iniciar-Xception`, no con doble clic en `xception.html` |
+| El X+ no aparece en un sitio, o sale el botón «X+ Guardar en Xception» abajo a la derecha | El sitio cambió su página | Guardá con ese botón o con clic derecho mientras tanto. Para arreglarlo: [ARREGLAR.md](ARREGLAR.md) |
 | Lo de la extensión no aparece | Servidor cerrado o sincronización fallida | Abrí el ícono de la extensión: dice el estado y el error |
 | Un tweet no carga | Está borrado, la cuenta es privada o X frenó el pedido | La ficha dice el motivo. Los restringidos todavía no se ven con sesión |
 | Algo que borraste volvió | Lo guardaste de nuevo con la extensión después de borrarlo | Es a propósito: borralo otra vez en la app |

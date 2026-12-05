@@ -803,3 +803,24 @@ async function renderHv() {
 }
 chrome.storage.onChanged.addListener((ch) => { if (ch[HV_KEY]) renderHv(); });
 renderHv();
+
+/* ── aviso: un sitio cambió y el X+ no aparece (lo anota selectores.js) ── */
+const HEALTH = "xception-health", FIX_URL = "https://github.com/leaanrdn/xception/blob/main/docs/ARREGLAR.md";
+async function renderHealth() {
+  const box = document.getElementById("health"); if (!box) return;
+  const h = (await chrome.storage.local.get(HEALTH))[HEALTH] || {};
+  const week = Date.now() - 7 * 864e5;
+  const bad = Object.entries(h).filter(([, v]) => v && !v.ok && v.at > week);
+  box.hidden = !bad.length; if (!bad.length) { box.innerHTML = ""; return; }
+  const names = bad.map(([, v]) => esc(v.name || "")).join(" y ");
+  box.innerHTML = `<button title="Ocultar este aviso" aria-label="Ocultar">×</button><b>${names} cambió su página</b> y el botón X+ no aparece.
+    Mientras tanto guardá con el botón flotante «X+ Guardar en Xception» (abajo a la derecha de la página), con clic derecho →
+    «Guardar esta página en Xception» o con «Guardar página» de este panel. <a href="${FIX_URL}" target="_blank" rel="noopener">Cómo arreglarlo</a>`;
+  box.querySelector("button").addEventListener("click", async () => {
+    const cur = (await chrome.storage.local.get(HEALTH))[HEALTH] || {};
+    for (const [k] of bad) delete cur[k];
+    await chrome.storage.local.set({ [HEALTH]: cur });
+  });
+}
+chrome.storage.onChanged.addListener((ch) => { if (ch[HEALTH]) renderHealth(); });
+renderHealth();

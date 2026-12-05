@@ -141,6 +141,12 @@
   .hv-bar i { display: block; height: 100%; background: var(--azogue); }
   .hv-why { color: var(--faint); font-size: 12px; line-height: 1.4; }
   .hv-why.warn { color: #F5C08A; }
+  .health { margin: 10px 0 4px; padding: 10px 12px; border: 1px solid rgba(245,192,138,.45); border-radius: 10px; background: rgba(245,192,138,.07);
+    color: var(--text); font-size: 12.5px; line-height: 1.5; }
+  .health b { color: #F5C08A; }
+  .health a { color: var(--azogue); }
+  .health button { all: unset; cursor: pointer; color: var(--faint); float: right; font-size: 15px; line-height: 1; padding: 0 2px; }
+  .health button:hover { color: var(--text); }
   .hv-row .icon { opacity: .8; }
   button, .btn-label { transition: scale .15s ease-out, background .15s, color .15s, border-color .15s, opacity .15s; }
   @media (prefers-reduced-motion: no-preference) { button:not(:disabled):active, .btn-label:active { scale: .96; } }
@@ -153,6 +159,7 @@
     </div>
     <div class="sync" id="sync"><span class="dot"></span><span id="sync-t">—</span><button id="sync-now" title="Mandar ahora a Xception" aria-label="Mandar ahora a Xception"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 6.5A5 5 0 0 0 4 4.6M3 9.5A5 5 0 0 0 12 11.4M3.8 2.3v2.6h2.6M12.2 13.7v-2.6H9.6"/></svg></button></div>
   </div>
+  <div class="health" id="health" hidden></div>
   <div class="count" id="count">—</div>
   <div class="grab">
     <button id="cap" title="Marcá un recuadro de la pantalla. Va a Imágenes › Xception"><svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 5.5v-3h3M10.5 2.5h3v3M13.5 10.5v3h-3M5.5 13.5h-3v-3"/><circle cx="8" cy="8" r="2"/></svg>Captura</button>

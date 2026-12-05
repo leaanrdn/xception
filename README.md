@@ -11,7 +11,7 @@ JSON en tu disco. Son tres piezas:
 |---|---|
 | **[`xception.html`](xception.html)** | La app (v77): HTML, CSS y JavaScript en un solo archivo, sin dependencias ni compilación |
 | **[`xception_server.py`](xception_server.py)** | El servidor local: Python 3, solo biblioteca estándar. Se abre con `Iniciar-Xception` |
-| **[`extension/`](extension/)** | La extensión de Chrome, Brave o Edge (v1.48): un botón **X+** para guardar mientras navegás y un panel para manejar todo desde la barra del navegador |
+| **[`extension/`](extension/)** | La extensión de Chrome, Brave o Edge (v1.49): un botón **X+** para guardar mientras navegás y un panel para manejar todo desde la barra del navegador |
 
 > **Este repo no trae datos personales.** Tu base (`xception-data.json`), lo que manda la
 > extensión, la sesión de X (`cookies.txt`), los respaldos y las capturas quedan fuera por
@@ -26,6 +26,7 @@ JSON en tu disco. Son tres piezas:
 - [Cómo está armado](#cómo-está-armado)
 - [Qué anda y qué todavía no](#qué-anda-y-qué-todavía-no)
 - [Privacidad y seguridad](#privacidad-y-seguridad)
+- [Mantenimiento: si algo se rompe](#mantenimiento-si-algo-se-rompe)
 - [Archivos del repo](#archivos-del-repo)
 - [Documentación](#documentación)
 
@@ -167,6 +168,21 @@ El servidor en Python reemplazó en diciembre de 2026 al de PowerShell que viví
   `403`. También rechaza pedidos que lleguen con otro nombre de host (protege contra
   *DNS rebinding*).
 
+## Mantenimiento: si algo se rompe
+
+**Este proyecto no tiene mantenimiento activo.** Está pensado para seguir andando solo y,
+cuando algo cambie, para que lo pueda arreglar cualquiera:
+
+- **Lo que más se rompe** es el botón X+ cuando X, Instagram, TikTok o YouTube cambian su
+  página. Si pasa, la extensión lo detecta, muestra un botón de repuesto que guarda igual
+  y avisa en el panel. Clic derecho → *Guardar esta página en Xception* siempre funciona.
+- **Arreglarlo** es cambiar una línea de [`extension/selectores.js`](extension/selectores.js).
+  Paso a paso, sin saber programar: [docs/ARREGLAR.md](docs/ARREGLAR.md).
+- **Tus datos no dependen de nada de esto**: son un JSON en tu disco.
+
+Los *issues* pueden quedar sin respuesta. Si lo arreglaste o lo mejoraste, mandá un
+*pull request* o hacé tu propio *fork*: son bienvenidos. Licencia [MIT](LICENSE).
+
 ## Archivos del repo
 
 ```
@@ -175,14 +191,16 @@ xception/
 ├── xception_server.py            servidor local (Python 3)
 ├── Iniciar-Xception.command      abrir en Mac (doble clic)
 ├── Iniciar-Xception.bat          abrir en Windows (doble clic)
-├── extension/                    extensión de navegador (v1.48), con su README
+├── extension/                    extensión de navegador (v1.49), con su README
 ├── ejemplos/
 │   └── xception-data.ejemplo.json   base de ejemplo
 ├── docs/
 │   ├── INSTALACION.md            paso a paso de seteo
 │   ├── SERVIDOR-LOCAL.md         rutas del servidor y modos de la app
-│   └── FORMATO-DE-DATOS.md       estructura de la base JSON
+│   ├── FORMATO-DE-DATOS.md       estructura de la base JSON
+│   └── ARREGLAR.md               qué hacer si un sitio cambia y el X+ no aparece
 ├── _redirects  _headers  robots.txt   configuración para publicar en Netlify
+├── LICENSE                       MIT
 └── .gitignore                    deja afuera todo lo personal
 ```
 
@@ -195,3 +213,4 @@ xception/
 - [docs/SERVIDOR-LOCAL.md](docs/SERVIDOR-LOCAL.md): cada ruta del servidor, qué recibe y
   qué devuelve; cómo busca cada tweet; dónde guarda cada cosa.
 - [docs/FORMATO-DE-DATOS.md](docs/FORMATO-DE-DATOS.md): la base JSON campo por campo.
+- [docs/ARREGLAR.md](docs/ARREGLAR.md): qué hacer cuando un sitio cambia y el X+ deja de aparecer.

@@ -581,6 +581,8 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
   if (!m) return;
   if (m.type === "xception-sync-now") { flushCaptures().then(() => push(true)).then(() => reply({ done: true })); return true; }
   if (m.type === "xcp-capture-start") { chrome.tabs.get(m.tabId).then(startCapture).then(reply); return true; }
+  // el botón flotante de selectores.js (cuando el X+ no apareció porque el sitio cambió): guarda la página de esa pestaña
+  if (m.type === "xcp-save-here" && sender.tab) { saveLink(sender.tab, sender.tab.url, true).then(reply); return true; }
   if (m.type === "xcp-save-page") { chrome.tabs.get(m.tabId).then((tab) => saveLink(tab, tab.url, true)).then(reply); return true; }
   if (m.type === "xcp-region" && sender.tab) { onRegion(m, sender.tab); return; }
   if (m.type === "xcp-capture-commit") {

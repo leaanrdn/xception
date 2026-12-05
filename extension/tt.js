@@ -11,7 +11,8 @@ const SUBP = "Cuentas/";
 const txt = (e) => ((e && (e.innerText || e.textContent)) || "").trim();
 const RESERVED = /^(foryou|explore|following|friends|live|upload|messages|search|tag|music|discover|login|signup|setting|business|coin|inbox|profile|channel)$/i;
 const USER = /^\/@([\w.\-]{1,40})/;
-const SHARE = '[data-e2e="share-icon"],[data-e2e="browse-share-icon"]';
+const SEL = window.__XCP_SEL.tt;   // dónde va el X+ en TikTok: selectores.js
+const SHARE = SEL.share;
 
 /* ── 1. el video de una barra ─────────────────────────────────────────── */
 const idOfWrapper = (w) => { const m = w && w.id.match(/(\d{8,25})$/); return m ? m[1] : null; };
@@ -129,7 +130,7 @@ function browsePost() {
   return { key: rec.id, record: rec, author };
 }
 function injectBrowse() {
-  const icon = document.querySelector('[data-e2e="browse-favorite-icon"]') || document.querySelector('[data-e2e="browse-comment-icon"]'); if (!icon) return;
+  const icon = document.querySelector(SEL.browseFavorite) || document.querySelector(SEL.browseComment); if (!icon) return;
   const b0 = icon.closest("button"), wrap = b0 && b0.parentElement, row = wrap && wrap.parentElement; if (!row) return;
   const post = browsePost();
   let btn = row.querySelector(":scope > .xcp-ttb");
@@ -192,9 +193,9 @@ async function refreshAcc(btn) {
 function injectProfile() {
   const info = ttProfileInfo(); if (!info) return;
   // con sesión, al lado de Seguir; sin sesión no hay Seguir: antes de los tres puntitos, o al lado del @
-  const fb = document.querySelector('[data-e2e="follow-button"],[data-e2e="edit-profile-entrance"]');
-  const more = document.querySelector('[data-e2e="user-more"]');
-  const sub = document.querySelector('[data-e2e="user-subtitle"]');
+  const fb = document.querySelector(SEL.profileFollow);
+  const more = document.querySelector(SEL.profileMore);
+  const sub = document.querySelector(SEL.profileSubtitle);
   const anchor = fb || more || sub; if (!anchor || !anchor.parentElement) return;
   const place = (b) => { if (anchor === more) { if (b.nextElementSibling !== anchor) anchor.before(b); } else if (anchor.nextElementSibling !== b) anchor.after(b); };
   let btn = document.querySelector(".xcp-ttp.xcp-acc-btn");
@@ -251,6 +252,7 @@ new MutationObserver(kick).observe(document.documentElement, { childList: true, 
 // en el diseño de una columna el video cambia al scrollear sin que cambie la barra
 addEventListener("scroll", kick, { passive: true, capture: true });
 run();
+window.__XCP_WATCH("tt");
 XCP.onColors(() => document.querySelectorAll(".xcp-tt").forEach(refresh));
 chrome.storage.onChanged.addListener((ch) => { if (ch[XCP.KEY_ITEMS]) { document.querySelectorAll(".xcp-tt").forEach(refresh); document.querySelectorAll(".xcp-acc-btn").forEach(refreshAcc); } });
 })();

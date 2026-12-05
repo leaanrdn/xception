@@ -7,6 +7,7 @@
 if (window.__XCP_YT) return; window.__XCP_YT = true;
 const XCP = window.__XCP; if (!XCP) return;
 const SUBP = "Cuentas/";
+const SEL = window.__XCP_SEL.yt;   // dónde va el X+ en YouTube: selectores.js
 const txt = (e) => ((e && (e.innerText || e.textContent)) || "").trim();
 const handleOf = (href) => { const m = (href || "").match(/\/@([^/?#\s]+)/); try { return m ? decodeURIComponent(m[1]) : ""; } catch (e) { return m ? m[1] : ""; } };
 const AVA = /^https:\/\/yt3\.(ggpht|googleusercontent)\.com\//;
@@ -89,7 +90,7 @@ function makeBtn(cls, parts, getInfo) {
 }
 function inject() {
   // un video: al final de la fila de Me gusta / Compartir
-  const row = document.querySelector("ytd-watch-metadata #top-level-buttons-computed");
+  const row = document.querySelector(SEL.watchRow);
   const w = row && watchInfo();
   if (row && w) {
     let btn = row.querySelector(":scope > .xcp-yt");
@@ -97,8 +98,8 @@ function inject() {
     else if (btn.dataset.key !== w.key) { btn.dataset.key = w.key; refresh(btn); }
   }
   // un Short: en su barra, después de Compartir
-  for (const bar of document.querySelectorAll("reel-action-bar-view-model")) {
-    const sh = bar.querySelector('button[aria-label="Compartir"],button[aria-label="Share"]');
+  for (const bar of document.querySelectorAll(SEL.shortsBar)) {
+    const sh = bar.querySelector(SEL.shortsShare);
     const item = sh && [...bar.children].find((c) => c.contains(sh)); if (!item) continue;
     const s = shortInfo(bar);
     let btn = bar.querySelector(":scope > .xcp-ytsh");
@@ -146,7 +147,7 @@ async function refreshAcc(btn) {
 }
 function injectChannel() {
   const info = channelInfo(); if (!info) return;
-  const acts = document.querySelector("#page-header yt-flexible-actions-view-model"); if (!acts) return;
+  const acts = document.querySelector(SEL.channelActions); if (!acts) return;
   let btn = acts.querySelector(".xcp-acc-btn");
   if (btn) { if (btn.dataset.key !== info.id) { btn.dataset.key = info.id; refreshAcc(btn); } return; }
   btn = document.createElement("button");
@@ -189,6 +190,7 @@ const kick = () => { if (pend) return; pend = true; setTimeout(() => requestAnim
 new MutationObserver(kick).observe(document.documentElement, { childList: true, subtree: true });
 addEventListener("yt-navigate-finish", kick);
 run();
+window.__XCP_WATCH("yt");
 XCP.onColors(() => document.querySelectorAll(".xcp-yt:not(.xcp-acc-btn),.xcp-ytsh").forEach(refresh));
 chrome.storage.onChanged.addListener((ch) => { if (ch[XCP.KEY_ITEMS]) { document.querySelectorAll(".xcp-yt:not(.xcp-acc-btn),.xcp-ytsh").forEach(refresh); document.querySelectorAll(".xcp-acc-btn").forEach(refreshAcc); } });
 })();
