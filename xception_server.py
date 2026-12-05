@@ -20,13 +20,18 @@ Rutas:
   /explayes      GET/POST los explayes guardados (carpeta explayes/)
   /explayar      todavía no está en esta versión
   el resto       archivos de la carpeta (xception.html, lectura.json, ...)
+
+Quién puede hablarle: solo la app (servida por este mismo servidor) y la extensión
+(chrome-extension://). Un pedido que llega desde cualquier otra página se rechaza con 403,
+y también uno cuyo Host no sea localhost:8765 (así un dominio que apunte a 127.0.0.1 no
+puede hacerse pasar por la app).
 """
 import json, os, re, sys, threading, time, urllib.parse, urllib.request, webbrowser
 from html import unescape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = 8765
-VERSION = "xception-proxy v5-py"
+VERSION = "xception-proxy v6-py"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(HERE, "xception-data.json")
 EXT = os.path.join(HERE, "extension-data.json")
@@ -39,6 +44,14 @@ TYPES = {".html": "text/html; charset=utf-8", ".json": "application/json; charse
          ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".ico": "image/x-icon",
          ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}
 lock = threading.Lock()
+HOSTS = {f"localhost:{PORT}", f"127.0.0.1:{PORT}", f"[::1]:{PORT}"}
+SELF_ORIGINS = {"http://" + h for h in HOSTS}
+EXT_SCHEMES = ("chrome-extension://", "moz-extension://", "safari-web-extension://")
+
+
+def origin_ok(origin):
+    """Sin Origin (navegar, pedidos de la misma página por GET) o la app misma o una extensión."""
+    return not origin or origin in SELF_ORIGINS or origin.startswith(EXT_SCHEMES)
 
 
 def write_atomic(path, data: bytes, backup=False):
@@ -142,8 +155,7 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Expose-Headers", "X-File-Name, X-File-Mtime")
+        self.cors()
         for k, v in (extra or {}).items():
             self.send_header(k, v)
         self.end_headers()
@@ -154,11 +166,31 @@ class H(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         return self.rfile.read(n) if n else b""
 
+    def cors(self):
+        """CORS solo para la extensión: la app es del mismo origen y no lo necesita."""
+        o = self.headers.get("Origin") or ""
+        if o.startswith(EXT_SCHEMES):
+            self.send_header("Access-Control-Allow-Origin", o)
+            self.send_header("Access-Control-Expose-Headers", "X-File-Name, X-File-Mtime")
+        self.send_header("Vary", "Origin")
+
+    def allowed(self):
+        """Corta lo que no viene de la app ni de la extensión. Devuelve False si ya respondió."""
+        if (self.headers.get("Host") or "").lower() not in HOSTS:
+            self.send(403, {"error": "host no permitido"})
+            return False
+        if not origin_ok(self.headers.get("Origin")):
+            self.send(403, {"error": "origen no permitido"})
+            return False
+        return True
+
     def do_OPTIONS(self):
+        if not self.allowed():
+            return
         self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.cors()
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "*")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.end_headers()
 
     def route(self):
@@ -167,6 +199,8 @@ class H(BaseHTTPRequestHandler):
 
     # ── GET ──────────────────────────────────────────────────────────────
     def do_GET(self):
+        if not self.allowed():
+            return
         p, q = self.route()
         try:
             fn = getattr(self, "get_" + p.replace("-", "_").replace(".", "_"), None) if re.fullmatch(r"[a-z]+", p) else None
@@ -233,7 +267,7 @@ class H(BaseHTTPRequestHandler):
                 for k in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"):
                     if r.headers.get(k):
                         self.send_header(k, r.headers[k])
-                self.send_header("Access-Control-Allow-Origin", "*")
+                self.cors()
                 self.end_headers()
                 while True:
                     chunk = r.read(262144)
@@ -308,6 +342,8 @@ class H(BaseHTTPRequestHandler):
 
     # ── POST ─────────────────────────────────────────────────────────────
     def do_POST(self):
+        if not self.allowed():
+            return
         p, q = self.route()
         data = self.body()
         try:

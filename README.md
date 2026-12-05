@@ -159,10 +159,10 @@ El servidor en Python reemplazó en diciembre de 2026 al de PowerShell que viví
   lectura, sesión y capturas quedan fuera aunque copies tu carpeta entera adentro del repo.
 - **El token `BEARER` de `xception_server.py` no es un secreto**: es el token público que
   usa la web de X para todos sus visitantes. Solo se usa para probar tu sesión.
-- **Mientras el servidor está abierto, cerrá pestañas que no conozcas.** Responde a
-  pedidos de cualquier origen (`Access-Control-Allow-Origin: *`), así que una página
-  maliciosa abierta al mismo tiempo podría leer tu base desde `localhost:8765`. Los
-  navegadores recientes piden permiso para eso, pero no todos.
+- **El servidor solo le responde a la app y a la extensión.** Si otra página web que
+  tengas abierta intenta leer o cambiar tu base pidiéndole a `localhost:8765`, recibe un
+  `403`. También rechaza pedidos que lleguen con otro nombre de host (protege contra
+  *DNS rebinding*).
 
 ## Archivos del repo
 

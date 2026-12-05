@@ -12,7 +12,7 @@ python3 xception_server.py --no-browser # sin abrir el navegador
 - **Dirección:** `http://localhost:8765` (la extensión espera ese puerto).
 - **Solo escucha en `127.0.0.1`:** otras computadoras de tu red no lo ven.
 - **Si el puerto está ocupado**, asume que Xception ya está abierto y abre el navegador ahí.
-- Versión que informa en `/ping`: `xception-proxy v5-py`. La app chequea que diga
+- Versión que informa en `/ping`: `xception-proxy v6-py`. La app chequea que diga
   `xception-proxy`; si no, muestra un aviso naranja.
 
 ## Rutas
@@ -107,9 +107,21 @@ Todos están en `.gitignore`.
 
 ## Seguridad
 
-- Escucha solo en `127.0.0.1`.
-- Responde con `Access-Control-Allow-Origin: *` en todas las rutas. Eso significa que,
-  **mientras el servidor está abierto, una página web cualquiera podría leer o cambiar
-  tu base** pidiéndole a `localhost:8765`. Los navegadores basados en Chromium recientes
-  piden permiso antes de dejar que una página hable con tu red local, pero no todos lo
-  hacen. Mejora pendiente: aceptar solo pedidos de la propia app y de la extensión.
+- **Solo escucha en `127.0.0.1`**: otras computadoras de tu red no lo ven.
+- **Solo le responde a la app y a la extensión.** Cada pedido se revisa antes de
+  atenderlo:
+
+  | Encabezado | Se acepta | Si no |
+  |---|---|---|
+  | `Host` | `localhost:8765`, `127.0.0.1:8765` o `[::1]:8765` | `403 host no permitido` |
+  | `Origin` | ninguno (navegación o pedido de la misma app), `http://localhost:8765` / `http://127.0.0.1:8765`, o una extensión (`chrome-extension://…`) | `403 origen no permitido` |
+
+  Así, una página web abierta al mismo tiempo no puede leer tu base, borrarla ni cambiar
+  tu sesión de X, y un dominio que apunte a `127.0.0.1` (*DNS rebinding*) tampoco puede
+  hacerse pasar por la app.
+- **CORS solo para la extensión**: el servidor devuelve `Access-Control-Allow-Origin` con
+  el origen de la extensión que pidió. La app no lo necesita porque la sirve el mismo
+  servidor.
+- **La app abierta como archivo suelto** (`file://`) no puede usar el servidor: manda
+  `Origin: null` y se rechaza. Abrila siempre desde `Iniciar-Xception`.
+- **`cookies.txt` nunca se sirve** (403), y los archivos se sirven solo desde la carpeta.
