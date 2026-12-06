@@ -3764,8 +3764,8 @@ function zoomOpen(th){
   cur={th,box,bd}}
 function zoomClose(now){
   clearTimeout(tm);if(!cur)return;
-  const {th,box,bd,vid,onClose}=cur;cur=null;
-  if(onClose)try{onClose()}catch(e){}
+  const cur0=cur,{th,box,bd,vid,onClose}=cur;cur=null;
+  if(onClose)try{onClose(now||cur0.quiet)}catch(e){}
   // un video vuelve a su ficha en el mismo instante en que sale de la lupa: sigue andando
   const back=()=>{if(vid&&th.isConnected){vid.classList.remove("zm-v");th.replaceWith(vid);
     // el viaje de vuelta no cuenta como "salió de la pantalla": recién después se mira si se ve
@@ -3806,8 +3806,8 @@ function zoomVidOpen(v){
     v.pause();requestAnimationFrame(()=>v.pause());   // Chrome alterna play/pausa con el clic: la pausa va después
     zoomClose()},true);
   cur={th:ph,box,bd,vid:v}}
-addEventListener("scroll",()=>{if(cur)zoomClose();clearTimeout(tm);arm=null},{passive:true});
-addEventListener("keydown",e=>{if(e.key==="Escape"&&cur)zoomClose()});
+addEventListener("scroll",()=>{if(cur){cur.quiet=true;zoomClose()}clearTimeout(tm);arm=null},{passive:true});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&cur){cur.quiet=true;zoomClose()}});
 /* Instagram: la foto vive dentro de su reproductor y no se puede sacar de ahí. La lupa abre un
    segundo reproductor del mismo post, sin el recorte ni el tope de la ficha (con el carrusel entero:
    flechas y puntitos), y lo agranda desde la casilla. Tarda lo que tarda en cargar: mientras, un "cargando". */
@@ -3863,7 +3863,7 @@ function zoomTtOpen(w){
      pausarlo, el de la ficha sigue desde ese segundo; si lo pausaste (clic en el reproductor), queda pausado */
   const zf=box.querySelector("iframe"),st={on:false,t:0};
   TTZ={win:zf.contentWindow,st};
-  cur={th:w,box,bd,ig:true,onClose:()=>{TTZ=null;if(!st.on)return;
+  cur={th:w,box,bd,ig:true,onClose:quiet=>{TTZ=null;if(!st.on||quiet)return;   // solo sigue en la ficha si lo plegaste sacando el mouse
     const go=(type,value)=>{try{f.contentWindow.postMessage({type,value,"x-tiktok-player":true},"*")}catch(e){}};
     go("seekTo",st.t);go("play")}}}
 let TTZ=null;
@@ -3914,14 +3914,25 @@ window.zoomClose=zoomClose;
   let hov=null,last=null;
   const kind=f=>{const u=f.src||"";return /youtube(-nocookie)?\.com\/embed/.test(u)?"yt":/player\.vimeo\.com/.test(u)?"vm":/tiktok\.com\/player/.test(u)?"tt":null};
   const isP=el=>el&&(el.tagName==="VIDEO"||(el.tagName==="IFRAME"&&!!kind(el)));
-  const S=f=>{let o=st.get(f);if(!o)st.set(f,o={t:0,paused:false,muted:false});return o};
+  const S=f=>{let o=st.get(f);if(!o)st.set(f,o={t:0,paused:true,muted:false});return o};
   const post=(f,m)=>{try{f.contentWindow.postMessage(typeof m==="string"?m:JSON.stringify(m),"*")}catch(e){}};
   const postTT=(f,type,value)=>{try{f.contentWindow.postMessage({type,value,"x-tiktok-player":true},"*")}catch(e){}};
   // al cargar un reproductor se le pide que avise su tiempo y su estado
   function sub(f){const k=kind(f);if(!k)return;S(f);
     if(k==="yt")post(f,{event:"listening",id:1,channel:"widget"});
     if(k==="vm")for(const ev of["timeupdate","play","pause","volumechange"])post(f,{method:"addEventListener",value:ev})}
-  document.addEventListener("load",e=>{if(e.target&&e.target.tagName==="IFRAME")sub(e.target)},true);
+  /* un reproductor de TikTok, YouTube o Vimeo que sale de la pantalla se pausa: nada suena sin que lo veas */
+  /* los de Instagram y la página de insertar de TikTok no aceptan órdenes: si los tocaste (clic adentro) y salen de
+     la pantalla, se recargan, que es la única forma de callarlos */
+  const isEmb=f=>/^https:\/\/www\.(tiktok\.com\/embed\/|instagram\.com\/(p|reel|tv)\/[\w-]+\/embed)/.test(f.src||"");
+  addEventListener("blur",()=>setTimeout(()=>{const a=document.activeElement;if(a&&a.tagName==="IFRAME"&&isEmb(a))a._touched=1},0));
+  const offIO=new IntersectionObserver(es=>{for(const en of es){const f=en.target;if(en.isIntersecting||f.closest(".zm"))continue;
+    if(isEmb(f)){if(f._touched){f._touched=0;f.src=f.src}continue}
+    const k=kind(f);if(!k)continue;S(f).paused=true;
+    if(k==="yt")post(f,{event:"command",func:"pauseVideo",args:[]});
+    else if(k==="vm")post(f,{method:"pause"});
+    else postTT(f,"pause")}},{threshold:0});
+  document.addEventListener("load",e=>{if(e.target&&e.target.tagName==="IFRAME"){sub(e.target);if((kind(e.target)||isEmb(e.target))&&!e.target.closest(".zm,.cc-emb"))offIO.observe(e.target)}},true);
   const frameOf=src=>[...document.querySelectorAll("iframe")].find(f=>f.contentWindow===src);
   addEventListener("message",e=>{
     if(!/youtube|vimeo|tiktok/.test(e.origin))return;
@@ -3939,10 +3950,11 @@ window.zoomClose=zoomClose;
   document.addEventListener("play",e=>{if(e.target.tagName==="VIDEO")last=e.target},true);
   document.addEventListener("pointerover",e=>{const t=e.target;hov=isP(t)?t:(t.closest&&t.closest(".zm"))?t.closest(".zm").querySelector("video,iframe"):null},{passive:true});
   const alive=el=>el&&el.isConnected&&el.getClientRects().length;
+  const onScreen=el=>{const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth};
   function target(){
     if(alive(hov)&&isP(hov))return {el:hov,hover:true};
     const z=document.querySelector(".zm video,.zm iframe");if(alive(z)&&isP(z))return {el:z,hover:true};
-    if(alive(last))return {el:last,hover:false};
+    if(alive(last)&&onScreen(last)&&!(last.tagName==="VIDEO"?last.paused:S(last).paused))return {el:last,hover:false};
     return null}
   // un ícono chico en el centro del reproductor, para que se note qué pasó
   function osd(el,txt){const r=el.getBoundingClientRect();const o=document.createElement("div");o.className="kb-osd";o.textContent=txt;
