@@ -15,8 +15,8 @@ Rutas:
   /xmedia?u=     GET     videos de X por el servidor, si el navegador falla
   /dl?u=&name=   GET     descarga media de X
   /capture?f=    GET/POST capturas de pantalla (en Imágenes/Xception)
-  /session, /xcheck      cookies de X (cookies.txt). /xauth todavía no está: la app
-                         cae sola a la vía pública.
+  /xauth?id=     GET     un tweet con tu sesión de X: lo restringido que la vía pública no ve
+  /session, /xcheck      cookies de X (cookies.txt)
   /explayes      GET/POST los explayes guardados (carpeta explayes/)
   /explayar      todavía no está en esta versión
   el resto       archivos de la carpeta (xception.html, lectura.json, ...)
@@ -44,6 +44,19 @@ TYPES = {".html": "text/html; charset=utf-8", ".json": "application/json; charse
          ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".ico": "image/x-icon",
          ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}
 lock = threading.Lock()
+# consulta de un tweet de X (GraphQL TweetResultByRestId). Si X la cambia, sumá el código nuevo al principio:
+# se ve en x.com con las herramientas del navegador (pestaña Red, filtro "TweetResultByRestId")
+GQL_TWEET = ["Xl5pC_lBk_gcO2ItU39DQw", "7xflPyRiUxGVbJd4uWmbfg", "V3vfsYzNEyD9tsf4xoFRgw"]
+GQL_OK = [GQL_TWEET[0]]
+GQL_FEATURES = {"longform_notetweets_consumption_enabled": True, "responsive_web_twitter_article_tweet_consumption_enabled": True,
+                "longform_notetweets_rich_text_read_enabled": True, "longform_notetweets_inline_media_enabled": True,
+                "tweet_awards_web_tipping_enabled": False, "creator_subscriptions_tweet_preview_api_enabled": True,
+                "responsive_web_graphql_exclude_directive_enabled": True, "verified_phone_label_enabled": False,
+                "responsive_web_graphql_timeline_navigation_enabled": True, "view_counts_everywhere_api_enabled": True,
+                "standardized_nudges_misinfo": True, "freedom_of_speech_not_reach_fetch_enabled": True,
+                "responsive_web_edit_tweet_api_enabled": True, "graphql_is_translatable_rweb_tweet_is_translatable_enabled": True,
+                "tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled": True,
+                "responsive_web_graphql_skip_user_profile_image_extensions_enabled": False, "responsive_web_enhance_cards_enabled": False}
 HOSTS = {f"localhost:{PORT}", f"127.0.0.1:{PORT}", f"[::1]:{PORT}"}
 SELF_ORIGINS = {"http://" + h for h in HOSTS}
 EXT_SCHEMES = ("chrome-extension://", "moz-extension://", "safari-web-extension://")
@@ -254,9 +267,35 @@ class H(BaseHTTPRequestHandler):
             self.send(502, {})
 
     def get_xauth(self, q):
-        if not read_cookies():
+        """Un tweet con tu sesión de X (cookies.txt): la única vía que ve lo restringido (sensible, +18,
+        cuentas que pide iniciar sesión). Responde lo mismo que X (data.tweetResult.result)."""
+        c = read_cookies()
+        if not c:
             return self.send(401, {"error": "no hay sesión cargada"})
-        self.send(501, {"error": "la vía con sesión todavía no está en el servidor de Mac"})
+        i = q.get("id", "")
+        if not re.fullmatch(r"\d{1,25}", i):
+            return self.send(400, {})
+        hdr = {"authorization": "Bearer " + BEARER, "x-csrf-token": c["ct0"], "x-twitter-auth-type": "OAuth2Session",
+               "x-twitter-active-user": "yes", "content-type": "application/json",
+               "Cookie": f"auth_token={c['auth_token']}; ct0={c['ct0']}"}
+        var = urllib.parse.quote(json.dumps({"tweetId": i, "withCommunity": False, "includePromotedContent": False, "withVoice": False}))
+        feat = urllib.parse.quote(json.dumps(GQL_FEATURES))
+        last = "X no respondió"
+        # X cambia cada tanto el código de la consulta: se prueban los conocidos, el que anduvo primero
+        for qid in sorted(GQL_TWEET, key=lambda k: k != GQL_OK[0]):
+            try:
+                _, _, body, _ = fetch(f"https://x.com/i/api/graphql/{qid}/TweetResultByRestId?variables={var}&features={feat}", hdr)
+                GQL_OK[0] = qid
+                return self.send(200, body)
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    last = "X cambió la consulta de tweets (ver docs/ARREGLAR.md)"; continue
+                if e.code in (401, 403):
+                    return self.send(401, {"error": "tu sesión de X venció: cargala de nuevo"})
+                return self.send(429 if e.code == 429 else 502, {"error": f"X respondió {e.code}"})
+            except Exception as e:
+                return self.send(502, {"error": str(e)[:140]})
+        self.send(502, {"error": last})
 
     def get_xmedia(self, q):
         u = q.get("u", "")

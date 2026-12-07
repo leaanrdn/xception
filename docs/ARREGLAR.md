@@ -102,6 +102,7 @@ contiene).
 | Qué deja de andar | Dónde mirar |
 |---|---|
 | Los tweets no muestran texto ni fotos en la app | X cambió su servicio público de tweets. Ruta `/xdata` en [`xception_server.py`](../xception_server.py) |
+| Los tweets restringidos dicen «X cambió la consulta de tweets» | En x.com, con las herramientas del navegador (pestaña **Red**, filtro `TweetResultByRestId`), abrí un tweet y copiá el código que va antes de `/TweetResultByRestId` en la dirección. Sumalo al principio de `GQL_TWEET` en [`xception_server.py`](../xception_server.py) y reiniciá el servidor |
 | La vista previa de links sale vacía | Ruta `/meta` del servidor: lee las etiquetas Open Graph de cada página |
 | «Traer sus posts» no avanza | [`extension/harvest.js`](../extension/harvest.js) y [`hv-hook.js`](../extension/hv-hook.js) |
 | Chrome dejó de aceptar la extensión | [`extension/manifest.json`](../extension/manifest.json) (Manifest V3) |

@@ -52,7 +52,7 @@ La app agrupa los cambios y escribe como mucho cada 400 ms.
 | `/session` | GET | `{ active: true/false }` |
 | `/session` | POST | `{ auth_token, ct0 }` los guarda en `cookies.txt`; vacíos, lo borra. Responde `{ ok, active }` |
 | `/xcheck` | GET | Prueba la sesión contra `x.com/i/api/1.1/account/settings.json`. `{ ok: true, screen_name }` o `{ ok: false, detail }` |
-| `/xauth?id=` | GET | **Todavía no está.** `401` sin sesión, `501` con sesión. La app vuelve sola a la vía pública |
+| `/xauth?id=` | GET | El tweet con tu sesión (GraphQL `TweetResultByRestId` de X). `401` sin sesión o si venció. Si X cambia la consulta, se suma el código nuevo en `GQL_TWEET` |
 
 `cookies.txt` es un JSON (`{"auth_token": "…", "ct0": "…"}`) y **nunca se sirve**: pedirlo
 por la web da `403`.
@@ -73,7 +73,7 @@ carpeta (las rutas con `..` dan 404) y nunca sirve `cookies.txt` ni `xauth.confi
 ## Cómo busca la app cada tweet
 
 1. **Con servidor:** `/xdata` (público). Si X dice que está borrado o que la cuenta no
-   existe, se corta ahí. Si no, prueba `/xauth` (hoy responde que no está).
+   existe, se corta ahí. Si no, prueba `/xauth`, con tu sesión.
 2. **Sin servidor:** directo a `cdn.syndication.twimg.com` y, si el navegador lo bloquea,
    por JSONP. Casi siempre lo bloquea: por eso conviene el servidor.
 3. **Copia publicada:** solo `/xdata`, que en Netlify es una redirección (`_redirects`).

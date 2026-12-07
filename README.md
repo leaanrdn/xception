@@ -148,7 +148,7 @@ El servidor en Python reemplazó en diciembre de 2026 al de PowerShell que viví
 | Tweets públicos, links, videos, capturas | ✅ |
 | Leer explayes ya hechos (carpeta `explayes/`) | ✅ |
 | Cargar y probar la sesión de X | ✅ |
-| **Ver tweets restringidos con tu sesión** (`/xauth`) | ⏳ responde "todavía no está"; la app usa la vía pública |
+| Ver tweets restringidos con tu sesión (`/xauth`) | ✅ con la sesión de X cargada |
 | **Escribir explayes nuevos** (`/explayar`) | ⏳ necesita la CLI de Antigravity (`agy`) con Gemini |
 | **Lectura** | Necesita tu `lectura.json` (es personal: no viene en el repo) |
 

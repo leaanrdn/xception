@@ -141,9 +141,9 @@ Más detalle: [extension/README.md](../extension/README.md).
 
 ## 7. Cargar la sesión de X (opcional)
 
-Sirve para probar una sesión de X desde la app. **En esta versión del servidor todavía no
-se usa para ver tweets restringidos** (`/xauth` responde "todavía no está"), así que podés
-saltear este paso.
+Sirve para ver los tweets que X no muestra sin cuenta: contenido sensible o +18, cuentas
+que piden iniciar sesión. Si solo guardás tweets públicos, podés saltear este paso.
+Al guardarla, los tweets que antes no cargaban se vuelven a pedir.
 
 > ⚠ Estas dos cookies equivalen a la contraseña de la cuenta. **Usá una cuenta secundaria.**
 
@@ -206,7 +206,7 @@ repetí con una carpeta nueva y otra fecha en `publicado.json`.
 | Aviso naranja *"servidor nuevo"* o *"solo en este navegador"* | La página no la sirve el servidor | Abrí la app desde `Iniciar-Xception`, no con doble clic en `xception.html` |
 | El X+ no aparece en un sitio, o sale el botón «X+ Guardar en Xception» abajo a la derecha | El sitio cambió su página | Guardá con ese botón o con clic derecho mientras tanto. Para arreglarlo: [ARREGLAR.md](ARREGLAR.md) |
 | Lo de la extensión no aparece | Servidor cerrado o sincronización fallida | Abrí el ícono de la extensión: dice el estado y el error |
-| Un tweet no carga | Está borrado, la cuenta es privada o X frenó el pedido | La ficha dice el motivo. Los restringidos todavía no se ven con sesión |
+| Un tweet no carga | Está borrado, la cuenta es privada o X frenó el pedido | La ficha dice el motivo. Los restringidos se ven cargando la sesión de X (paso 7) |
 | Algo que borraste volvió | Lo guardaste de nuevo con la extensión después de borrarlo | Es a propósito: borralo otra vez en la app |
 | *"falta lectura.json"* | Lectura necesita ese archivo | Copialo a la carpeta (paso 5) |
 | *"explayar todavía no está"* | El servidor de esta versión no escribe explayes | Se pueden leer los que ya tenías |
